@@ -21,37 +21,47 @@ final class ApiSendDomainTest extends TestCase
     #[Group('execute')]
     public function 処理を正しく実行できる(): void
     {
-        $psrResponse = new Psr7Response(
-            200,
-            ['Content-Type' => 'application/json'],
-            json_encode([
-                'responseCode'    => 0,
-                'responseMessage' => 'Success.',
-                'phoneNumber'     => '09012345678',
-                'smsMessage'      => 'example message'
-            ]),
+        $responseBody = [
+            'responseCode'    => 0,
+            'responseMessage' => 'Success',
+            'phoneNumber'     => '+819012345678',
+            'smsMessage'      => 'test',
+        ];
+        $response = new Response(
+            new Psr7Response(
+                200,
+                ['Content-Type' => 'application/json'],
+                json_encode($responseBody),
+            ),
         );
-        $response = new Response($psrResponse);
 
+        $params = [
+            'token'       => 'abcdefghijklmnopqrstuvwxyz012345',
+            'smsCode'     => '123456',
+            'clientId'    => '98765',
+            'message'     => 'test',
+            'phoneNumber' => '09012345678',
+        ];
+
+        // 仕様どおり POST（application/x-www-form-urlencoded）で送信される
         $zettaiReachHttpMock = $this->createMock(ZettaiReachHttpInterface::class);
         $zettaiReachHttpMock->expects($this->once())
             ->method('postForm')
+            ->with('https://sms-api.aossms.com/p5/api/mt.json', $params)
             ->willReturn($response);
+        $zettaiReachHttpMock->expects($this->never())
+            ->method('get');
         $this->instance(ZettaiReachHttpInterface::class, $zettaiReachHttpMock);
 
         $sendRequestMock = $this->createMock(SendRequestInterface::class);
         $sendRequestMock->expects($this->once())
             ->method('toArray')
-            ->willReturn([
-                'token'       => 'abcdefghijklmnopqrstuvwxyz012345',
-                'smsCode'     => '123456',
-                'clientId'    => '98765',
-                'message'     => 'test',
-                'phoneNumber' => '09012345678',
-            ]);
+            ->willReturn($params);
 
         /** @var ApiSendDomain */
         $apiSendDomain = app()->make(ApiSendDomainInterface::class);
-        $response = $apiSendDomain->execute($sendRequestMock);
+        $result = $apiSendDomain->execute($sendRequestMock);
+
+        $this->assertSame($responseBody, $result);
     }
 }

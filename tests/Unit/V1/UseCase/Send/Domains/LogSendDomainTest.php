@@ -22,6 +22,14 @@ final class LogSendDomainTest extends TestCase
         Log::spy();
 
         $sendRequestMock = $this->createMock(SendRequestInterface::class);
+        $sendRequestMock->method('toArray')
+            ->willReturn([
+                'token'       => 'abcdefghijklmnopqrstuvwxyz012345',
+                'smsCode'     => '123456',
+                'clientId'    => '98765',
+                'message'     => 'test',
+                'phoneNumber' => '09012345678',
+            ]);
 
         /** @var LogSendDomain */
         $logSendDomain = app()->make(LogSendDomainInterface::class);
@@ -34,6 +42,8 @@ final class LogSendDomainTest extends TestCase
         $this->assertSame([
             'responseCode'    => 0,
             'responseMessage' => 'Success',
+            'phoneNumber'     => '+819012345678',
+            'smsMessage'      => 'test',
         ], $response);
     }
 }

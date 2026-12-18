@@ -19,6 +19,13 @@ final class FakeNumberCleaningDomainTest extends TestCase
     public function 処理を正しく実行できる(): void
     {
         $numberCleaningRequestMock = $this->createMock(NumberCleaningRequestInterface::class);
+        $numberCleaningRequestMock->method('toArray')
+            ->willReturn([
+                'token'         => 'abcdefghijklmnopqrstuvwxyz012345',
+                'clientId'      => '98765',
+                'phoneNumber'   => '09012345678',
+                'referenceDate' => '20251201',
+            ]);
 
         /** @var FakeNumberCleaningDomain */
         $fakeNumberCleaningDomain = app()->make(FakeNumberCleaningDomainInterface::class);
@@ -26,7 +33,10 @@ final class FakeNumberCleaningDomainTest extends TestCase
 
         $this->assertSame([
             'responseCode'    => 0,
-            'responseMessage' => 'Success',
+            'responseMessage' => 'Success.',
+            'phoneNumber'     => '+819012345678',
+            'referenceDate'   => '20251201',
+            'status'          => 'N',
         ], $response);
     }
 }

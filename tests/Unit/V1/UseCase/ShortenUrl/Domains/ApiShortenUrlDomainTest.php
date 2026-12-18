@@ -21,34 +21,46 @@ final class ApiShortenUrlDomainTest extends TestCase
     #[Group('execute')]
     public function 処理を正しく実行できる(): void
     {
-        $psrResponse = new Psr7Response(
-            200,
-            ['Content-Type' => 'application/json'],
-            json_encode([
-                'responseCode'    => 0,
-                'responseMessage' => 'Success.',
-                'shortUrl'        => 'https://short.example.com/abc123'
-            ]),
+        $responseBody = [
+            'responseCode'    => 0,
+            'responseMessage' => 'Success',
+            'shortUrl'        => 'https://ai9.jp/xxxxxx',
+            'name'            => 'example',
+        ];
+        $response = new Response(
+            new Psr7Response(
+                200,
+                ['Content-Type' => 'application/json'],
+                json_encode($responseBody),
+            ),
         );
-        $response = new Response($psrResponse);
 
+        $params = [
+            'token'    => 'abcdefghijklmnopqrstuvwxyz012345',
+            'clientId' => '98765',
+            'name'     => 'example',
+            'longUrl'  => 'https://example.com/very/long/url/path',
+        ];
+
+        // 仕様どおり POST（application/x-www-form-urlencoded）で送信される
         $zettaiReachHttpMock = $this->createMock(ZettaiReachHttpInterface::class);
         $zettaiReachHttpMock->expects($this->once())
             ->method('postForm')
+            ->with('https://sms-api.aossms.com/p1/api/shortenurl.json', $params)
             ->willReturn($response);
+        $zettaiReachHttpMock->expects($this->never())
+            ->method('get');
         $this->instance(ZettaiReachHttpInterface::class, $zettaiReachHttpMock);
 
         $shortenUrlRequestMock = $this->createMock(ShortenUrlRequestInterface::class);
         $shortenUrlRequestMock->expects($this->once())
             ->method('toArray')
-            ->willReturn([
-                'token'    => 'abcdefghijklmnopqrstuvwxyz012345',
-                'clientId' => '98765',
-                'longUrl'  => 'https://example.com/very/long/url/path',
-            ]);
+            ->willReturn($params);
 
         /** @var ApiShortenUrlDomain */
         $apiShortenUrlDomain = app()->make(ApiShortenUrlDomainInterface::class);
-        $response = $apiShortenUrlDomain->execute($shortenUrlRequestMock);
+        $result = $apiShortenUrlDomain->execute($shortenUrlRequestMock);
+
+        $this->assertSame($responseBody, $result);
     }
 }

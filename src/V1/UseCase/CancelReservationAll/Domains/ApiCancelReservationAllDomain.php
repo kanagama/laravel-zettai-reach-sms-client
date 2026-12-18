@@ -28,9 +28,9 @@ final class ApiCancelReservationAllDomain implements CancelReservationAllDomainI
      */
     public function execute(CancelReservationAllRequestInterface $request): array
     {
-        $response = $this->http->postForm(
+        $response = $this->http->get(
             url: 'https://sms-api.aossms.com/p5/api/cancelreservationall.json',
-            params: $request->toArray(),
+            query: $request->toArray(),
         );
 
         return $this->response->handle($response);

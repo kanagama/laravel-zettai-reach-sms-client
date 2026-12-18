@@ -21,6 +21,8 @@ final class FakeSeparatedSuccessCountDomain implements SeparatedSuccessCountDoma
     }
 
     /**
+     * API 仕様のレスポンス形式で、通数が 0 通（0 通のキャリアは表示されない）の結果を返却する
+     *
      * @param  SeparatedSuccessCountRequest  $request
      * @return array
      */
@@ -31,8 +33,9 @@ final class FakeSeparatedSuccessCountDomain implements SeparatedSuccessCountDoma
                 200,
                 [],
                 json_encode([
-                    'responseCode'    => 0,
-                    'responseMessage' => 'Success',
+                    'responseCode'          => 0,
+                    'responseMessage'       => 'Success.',
+                    'separatedSuccessCount' => [],
                 ]),
             ),
         );

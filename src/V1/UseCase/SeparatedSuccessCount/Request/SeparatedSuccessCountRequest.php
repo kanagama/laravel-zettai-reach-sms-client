@@ -4,13 +4,11 @@ declare(strict_types=1);
 namespace Kanagama\ZettaiReachSmsClient\V1\UseCase\SeparatedSuccessCount\Request;
 
 use Kanagama\ZettaiReachSmsClient\Parameters\ClientId;
-use Kanagama\ZettaiReachSmsClient\Parameters\EndDate;
-use Kanagama\ZettaiReachSmsClient\Parameters\SmsCode;
-use Kanagama\ZettaiReachSmsClient\Parameters\StartDate;
+use Kanagama\ZettaiReachSmsClient\Parameters\Month;
 use Kanagama\ZettaiReachSmsClient\Parameters\Token;
 
 /**
- * CommonMT 通数集計
+ * 通数集計
  */
 final class SeparatedSuccessCountRequest implements SeparatedSuccessCountRequestInterface
 {
@@ -20,39 +18,30 @@ final class SeparatedSuccessCountRequest implements SeparatedSuccessCountRequest
     private readonly Token $token;
 
     /**
-     * @var SmsCode
-     */
-    private readonly SmsCode $smsCode;
-
-    /**
      * @var ClientId
      */
     private readonly ClientId $clientId;
 
     /**
-     * @var StartDate
+     * @var Month
      */
-    private readonly StartDate $startDate;
+    private readonly Month $month;
 
     /**
-     * @var EndDate
-     */
-    private readonly EndDate $endDate;
-
-    /**
-     * @param string $startDate
-     * @param string $endDate
+     * @param string $month
+     * @param string|null $clientId 契約クライアント ID または all（代理店参照者のみ）。未指定の場合は設定ファイルの契約クライアント ID
      */
     public function __construct(
-        string $startDate,
-        string $endDate,
+        string $month,
+        ?string $clientId = null,
     ) {
         $this->token = Token::create();
-        $this->clientId = ClientId::create();
-        $this->smsCode = SmsCode::create();
 
-        $this->startDate = StartDate::create($startDate);
-        $this->endDate = EndDate::create($endDate);
+        $this->clientId = ($clientId !== null)
+            ? ClientId::createForSeparatedSuccessCount($clientId)
+            : ClientId::create();
+
+        $this->month = Month::create($month);
     }
 
     /**
@@ -62,11 +51,9 @@ final class SeparatedSuccessCountRequest implements SeparatedSuccessCountRequest
     public function toAll(): array
     {
         return [
-            'token'     => $this->token->value(),
-            'smsCode'   => $this->smsCode->value(),
-            'clientId'  => $this->clientId->value(),
-            'startDate' => $this->startDate->value(),
-            'endDate'   => $this->endDate->value(),
+            'token'    => $this->token->value(),
+            'clientId' => $this->clientId->value(),
+            'month'    => $this->month->value(),
         ];
     }
 

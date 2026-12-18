@@ -28,9 +28,9 @@ final class ApiNumberCleaningDomain implements NumberCleaningDomainInterface, Ap
      */
     public function execute(NumberCleaningRequestInterface $request): array
     {
-        $response = $this->http->postForm(
+        $response = $this->http->get(
             url: 'https://sms-api.aossms.com/p5/api/numbercleaning.json',
-            params: $request->toArray(),
+            query: $request->toArray(),
         );
 
         return $this->response->handle($response);

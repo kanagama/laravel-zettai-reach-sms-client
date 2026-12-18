@@ -20,7 +20,7 @@ final class SmsDriverTest extends TestCase
     #[Group('SmsDriver')]
     #[Group('value')]
     #[DataProvider('objectProvider')]
-    public function ¥ª¥Ö¥¸¥§¥¯¥È²½½ĞÍè¤ë(
+    public function ã‚ªãƒ–ã‚¸ã‚§ã‚¯ãƒˆåŒ–å‡ºæ¥ã‚‹(
         string $value
     ): void {
         $smsDriver = SmsDriver::create($value);
@@ -51,7 +51,7 @@ final class SmsDriverTest extends TestCase
     #[Group('parameters')]
     #[Group('SmsDriver')]
     #[Group('getApi')]
-    public function api¤ÎÃÍ¤ò¼èÆÀ¤Ç¤­¤ë(): void
+    public function apiã®å€¤ã‚’å–å¾—ã§ãã‚‹(): void
     {
         $this->assertSame('api', SmsDriver::getApi());
     }
@@ -61,7 +61,7 @@ final class SmsDriverTest extends TestCase
     #[Group('parameters')]
     #[Group('SmsDriver')]
     #[Group('getFake')]
-    public function fake¤ÎÃÍ¤ò¼èÆÀ¤Ç¤­¤ë(): void
+    public function fakeã®å€¤ã‚’å–å¾—ã§ãã‚‹(): void
     {
         $this->assertSame('fake', SmsDriver::getFake());
     }
@@ -71,7 +71,7 @@ final class SmsDriverTest extends TestCase
     #[Group('parameters')]
     #[Group('SmsDriver')]
     #[Group('getLog')]
-    public function log¤ÎÃÍ¤ò¼èÆÀ¤Ç¤­¤ë(): void
+    public function logã®å€¤ã‚’å–å¾—ã§ãã‚‹(): void
     {
         $this->assertSame('log', SmsDriver::getLog());
     }
@@ -81,9 +81,9 @@ final class SmsDriverTest extends TestCase
     #[Group('parameters')]
     #[Group('SmsDriver')]
     #[Group('toArray')]
-    public function ÇÛÎó¤ÎÍ×ÁÇ¿ô¤ÈÄê¿ô¤Î¿ô¤¬°ìÃ×¤¹¤ë(): void
+    public function é…åˆ—ã®è¦ç´ æ•°ã¨å®šæ•°ã®æ•°ãŒä¸€è‡´ã™ã‚‹(): void
     {
-        // Äê¿ô¤Î¿ô¤ò¼èÆÀ¤¹¤ë
+        // å®šæ•°ã®æ•°ã‚’å–å¾—ã™ã‚‹
         $reflection = new ReflectionClass(SmsDriver::class);
 
         $this->assertSame(
@@ -97,7 +97,7 @@ final class SmsDriverTest extends TestCase
     #[Group('parameters')]
     #[Group('SmsDriver')]
     #[Group('toArray')]
-    public function toArray¤ÎÆâÍÆ¤¬Àµ¤·¤¤(): void
+    public function toArrayã®å†…å®¹ãŒæ­£ã—ã„(): void
     {
         $this->assertSame([
             SmsDriver::getApi()  => 'api',
@@ -111,7 +111,7 @@ final class SmsDriverTest extends TestCase
     #[Group('parameters')]
     #[Group('SmsDriver')]
     #[Group('createApi')]
-    public function api¥ª¥Ö¥¸¥§¥¯¥È¤òÀ¸À®¤Ç¤­¤ë(): void
+    public function apiã‚ªãƒ–ã‚¸ã‚§ã‚¯ãƒˆã‚’ç”Ÿæˆã§ãã‚‹(): void
     {
         $smsDriver = SmsDriver::createApi();
 
@@ -123,7 +123,7 @@ final class SmsDriverTest extends TestCase
     #[Group('parameters')]
     #[Group('SmsDriver')]
     #[Group('createFake')]
-    public function fake¥ª¥Ö¥¸¥§¥¯¥È¤òÀ¸À®¤Ç¤­¤ë(): void
+    public function fakeã‚ªãƒ–ã‚¸ã‚§ã‚¯ãƒˆã‚’ç”Ÿæˆã§ãã‚‹(): void
     {
         $smsDriver = SmsDriver::createFake();
 
@@ -135,7 +135,7 @@ final class SmsDriverTest extends TestCase
     #[Group('parameters')]
     #[Group('SmsDriver')]
     #[Group('createLog')]
-    public function log¥ª¥Ö¥¸¥§¥¯¥È¤òÀ¸À®¤Ç¤­¤ë(): void
+    public function logã‚ªãƒ–ã‚¸ã‚§ã‚¯ãƒˆã‚’ç”Ÿæˆã§ãã‚‹(): void
     {
         $smsDriver = SmsDriver::createLog();
 

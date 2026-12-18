@@ -5,6 +5,7 @@ namespace Kanagama\ZettaiReachSmsClient\Tests\Unit\UseCase\NumberCleaning\Reques
 
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Config;
+use InvalidArgumentException;
 use Kanagama\ZettaiReachSmsClient\Tests\TestCase;
 use Kanagama\ZettaiReachSmsClient\V1\UseCase\NumberCleaning\Request\NumberCleaningRequest;
 use PHPUnit\Framework\Attributes\Group;
@@ -36,12 +37,14 @@ final class NumberCleaningRequestTest extends TestCase
     {
         $numberCleaningRequest = new NumberCleaningRequest(
             phoneNumber: '09012345678',
+            referenceDate: '20251201',
         );
 
         $this->assertSame([
-            'token'       => 'abcdefghijklmnopqrstuvwxyz012345',
-            'clientId'    => '98765',
-            'phoneNumber' => '09012345678',
+            'token'         => 'abcdefghijklmnopqrstuvwxyz012345',
+            'clientId'      => '98765',
+            'phoneNumber'   => '09012345678',
+            'referenceDate' => '20251201',
         ], $numberCleaningRequest->toAll());
     }
 
@@ -52,13 +55,28 @@ final class NumberCleaningRequestTest extends TestCase
     public function toArrayが正しく配列を返す(): void
     {
         $numberCleaningRequest = new NumberCleaningRequest(
-            phoneNumber: '09012345678',
+            phoneNumber: '+819012345678',
+            referenceDate: '20251201',
         );
 
         $this->assertSame([
-            'token'       => 'abcdefghijklmnopqrstuvwxyz012345',
-            'clientId'    => '98765',
-            'phoneNumber' => '09012345678',
+            'token'         => 'abcdefghijklmnopqrstuvwxyz012345',
+            'clientId'      => '98765',
+            'phoneNumber'   => '+819012345678',
+            'referenceDate' => '20251201',
         ], $numberCleaningRequest->toArray());
+    }
+
+    #[Test]
+    #[Group('unit')]
+    #[Group('NumberCleaningRequest')]
+    public function referenceDateが未来日の場合は例外を投げる(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        new NumberCleaningRequest(
+            phoneNumber: '09012345678',
+            referenceDate: '20251226',
+        );
     }
 }

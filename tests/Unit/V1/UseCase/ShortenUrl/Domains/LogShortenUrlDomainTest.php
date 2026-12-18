@@ -22,6 +22,13 @@ final class LogShortenUrlDomainTest extends TestCase
         Log::spy();
 
         $shortenUrlRequestMock = $this->createMock(ShortenUrlRequestInterface::class);
+        $shortenUrlRequestMock->method('toArray')
+            ->willReturn([
+                'token'    => 'abcdefghijklmnopqrstuvwxyz012345',
+                'clientId' => '98765',
+                'name'     => 'example',
+                'longUrl'  => 'https://example.com/very/long/url/path',
+            ]);
 
         /** @var LogShortenUrlDomain */
         $logShortenUrlDomain = app()->make(LogShortenUrlDomainInterface::class);
@@ -34,6 +41,8 @@ final class LogShortenUrlDomainTest extends TestCase
         $this->assertSame([
             'responseCode'    => 0,
             'responseMessage' => 'Success',
+            'shortUrl'        => 'https://example.com/very/long/url/path',
+            'name'            => 'example',
         ], $response);
     }
 }

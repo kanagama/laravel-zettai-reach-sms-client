@@ -3,9 +3,10 @@ declare(strict_types=1);
 
 namespace Kanagama\ZettaiReachSmsClient\V1\UseCase\Status\Request;
 
+use InvalidArgumentException;
 use Kanagama\ZettaiReachSmsClient\Parameters\ClientId;
 use Kanagama\ZettaiReachSmsClient\Parameters\ClientTag;
-use Kanagama\ZettaiReachSmsClient\Parameters\SmsCode;
+use Kanagama\ZettaiReachSmsClient\Parameters\Date;
 use Kanagama\ZettaiReachSmsClient\Parameters\Token;
 
 /**
@@ -19,31 +20,44 @@ final class StatusRequest implements StatusRequestInterface
     private readonly Token $token;
 
     /**
-     * @var SmsCode
-     */
-    private readonly SmsCode $smsCode;
-
-    /**
      * @var ClientId
      */
     private readonly ClientId $clientId;
 
     /**
-     * @var ClientTag
+     * @var Date|null
      */
-    private readonly ClientTag $clientTag;
+    private readonly ?Date $date;
 
     /**
-     * @param string $clientTag
+     * @var ClientTag|null
+     */
+    private readonly ?ClientTag $clientTag;
+
+    /**
+     * clientTag, date のいずれかが必須（優先度は clientTag > date）
+     *
+     * @param string|null $clientTag
+     * @param string|null $date
      */
     public function __construct(
-        string $clientTag,
+        ?string $clientTag = null,
+        ?string $date = null,
     ) {
         $this->token = Token::create();
         $this->clientId = ClientId::create();
-        $this->smsCode = SmsCode::create();
 
-        $this->clientTag = ClientTag::create($clientTag);
+        $this->clientTag = ($clientTag)
+            ? ClientTag::createForStatus($clientTag)
+            : null;
+
+        $this->date = ($date)
+            ? Date::create($date)
+            : null;
+
+        if ($this->clientTag === null && $this->date === null) {
+            throw new InvalidArgumentException('clientTag, date のいずれかを指定する必要があります。');
+        }
     }
 
     /**
@@ -54,9 +68,9 @@ final class StatusRequest implements StatusRequestInterface
     {
         return [
             'token'     => $this->token->value(),
-            'smsCode'   => $this->smsCode->value(),
             'clientId'  => $this->clientId->value(),
-            'clientTag' => $this->clientTag->value(),
+            'date'      => $this->date?->value(),
+            'clientTag' => $this->clientTag?->value(),
         ];
     }
 

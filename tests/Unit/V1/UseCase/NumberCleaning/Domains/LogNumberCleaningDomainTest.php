@@ -22,6 +22,13 @@ final class LogNumberCleaningDomainTest extends TestCase
         Log::spy();
 
         $numberCleaningRequestMock = $this->createMock(NumberCleaningRequestInterface::class);
+        $numberCleaningRequestMock->method('toArray')
+            ->willReturn([
+                'token'         => 'abcdefghijklmnopqrstuvwxyz012345',
+                'clientId'      => '98765',
+                'phoneNumber'   => '+819012345678',
+                'referenceDate' => '20251201',
+            ]);
 
         /** @var LogNumberCleaningDomain */
         $logNumberCleaningDomain = app()->make(LogNumberCleaningDomainInterface::class);
@@ -33,6 +40,10 @@ final class LogNumberCleaningDomainTest extends TestCase
 
         $this->assertSame([
             'responseCode'    => 0,
-            'responseMessage' => 'Success',
-        ], $response);    }
+            'responseMessage' => 'Success.',
+            'phoneNumber'     => '+819012345678',
+            'referenceDate'   => '20251201',
+            'status'          => 'N',
+        ], $response);
+    }
 }

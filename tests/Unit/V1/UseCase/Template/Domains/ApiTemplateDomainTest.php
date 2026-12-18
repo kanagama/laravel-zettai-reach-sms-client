@@ -21,38 +21,51 @@ final class ApiTemplateDomainTest extends TestCase
     #[Group('execute')]
     public function 処理を正しく実行できる(): void
     {
-        $psrResponse = new Psr7Response(
-            200,
-            ['Content-Type' => 'application/json'],
-            json_encode([
-                'responseCode'    => 0,
-                'responseMessage' => 'Success.',
-                'count'           => 2,
-                'templates'       => [
-                    ['id' => '1', 'message' => 'テンプレート1'],
-                    ['id' => '2', 'message' => 'テンプレート2']
-                ]
-            ]),
+        $responseBody = [
+            'responseCode'    => 0,
+            'responseMessage' => 'Success.',
+            'count'           => 1,
+            'templates'       => [
+                [
+                    'title'           => 'example template',
+                    'default_content' => 'example message',
+                    'parameters'      => [
+                        ['parameter_name' => 'example parameter'],
+                    ],
+                ],
+            ],
+        ];
+        $response = new Response(
+            new Psr7Response(
+                200,
+                ['Content-Type' => 'application/json'],
+                json_encode($responseBody),
+            ),
         );
-        $response = new Response($psrResponse);
+
+        $params = [
+            'token'    => 'abcdefghijklmnopqrstuvwxyz012345',
+            'clientId' => '98765',
+        ];
 
         $zettaiReachHttpMock = $this->createMock(ZettaiReachHttpInterface::class);
         $zettaiReachHttpMock->expects($this->once())
             ->method('get')
+            ->with('https://sms-api.aossms.com/p5/api/template.json', $params)
             ->willReturn($response);
+        $zettaiReachHttpMock->expects($this->never())
+            ->method('postForm');
         $this->instance(ZettaiReachHttpInterface::class, $zettaiReachHttpMock);
 
         $templateRequestMock = $this->createMock(TemplateRequestInterface::class);
         $templateRequestMock->expects($this->once())
             ->method('toArray')
-            ->willReturn([
-                'token'    => 'abcdefghijklmnopqrstuvwxyz012345',
-                'smsCode'  => '123456',
-                'clientId' => '98765',
-            ]);
+            ->willReturn($params);
 
         /** @var ApiTemplateDomain */
         $apiTemplateDomain = app()->make(ApiTemplateDomainInterface::class);
-        $response = $apiTemplateDomain->execute($templateRequestMock);
+        $result = $apiTemplateDomain->execute($templateRequestMock);
+
+        $this->assertSame($responseBody, $result);
     }
 }

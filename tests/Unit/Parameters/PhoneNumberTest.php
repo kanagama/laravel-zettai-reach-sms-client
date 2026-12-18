@@ -43,6 +43,15 @@ final class PhoneNumberTest extends TestCase
             '国際電話番号形式' => [
                 'value' => '+819012345678',
             ],
+            '060xxxxxxxx形式' => [
+                'value' => '06012345678',
+            ],
+            '020xxxxxxxxxxx形式' => [
+                'value' => '02010123456789',
+            ],
+            '国際電話番号形式（020）' => [
+                'value' => '+812010123456789',
+            ],
         ];
     }
 
@@ -82,6 +91,54 @@ final class PhoneNumberTest extends TestCase
             ],
             '国際電話番号形式で桁数超過' => [
                 'value' => '+8190123456789',
+            ],
+            '先頭に余計な文字列' => [
+                'value' => 'abc09012345678',
+            ],
+            '先頭に余計な数字' => [
+                'value' => '109012345678',
+            ],
+            '末尾に改行' => [
+                'value' => "09012345678\n",
+            ],
+            '国番号が81以外' => [
+                'value' => '+829012345678',
+            ],
+        ];
+    }
+
+    #[Test]
+    #[Group('unit')]
+    #[Group('parameters')]
+    #[Group('PhoneNumber')]
+    #[Group('internationalValue')]
+    #[DataProvider('internationalValueProvider')]
+    public function 国際電話番号形式の値を取得できる(
+        string $value,
+        string $expected,
+    ): void {
+        $phoneNumber = PhoneNumber::create($value);
+
+        $this->assertSame($expected, $phoneNumber->internationalValue());
+    }
+
+    /**
+     * @return array
+     */
+    public static function internationalValueProvider(): array
+    {
+        return [
+            '日本国内形式' => [
+                'value'    => '09012345678',
+                'expected' => '+819012345678',
+            ],
+            '日本国内形式（020）' => [
+                'value'    => '02010123456789',
+                'expected' => '+812010123456789',
+            ],
+            '国際電話番号形式' => [
+                'value'    => '+818012345678',
+                'expected' => '+818012345678',
             ],
         ];
     }

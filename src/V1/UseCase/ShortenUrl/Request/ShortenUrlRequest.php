@@ -6,6 +6,7 @@ namespace Kanagama\ZettaiReachSmsClient\V1\UseCase\ShortenUrl\Request;
 use Kanagama\ZettaiReachSmsClient\Parameters\ClientId;
 use Kanagama\ZettaiReachSmsClient\Parameters\Domain;
 use Kanagama\ZettaiReachSmsClient\Parameters\LongUrl;
+use Kanagama\ZettaiReachSmsClient\Parameters\Name;
 use Kanagama\ZettaiReachSmsClient\Parameters\Token;
 
 /**
@@ -24,6 +25,11 @@ final class ShortenUrlRequest implements ShortenUrlRequestInterface
     private readonly ClientId $clientId;
 
     /**
+     * @var Name|null
+     */
+    private readonly ?Name $name;
+
+    /**
      * @var LongUrl
      */
     private readonly LongUrl $longUrl;
@@ -36,10 +42,12 @@ final class ShortenUrlRequest implements ShortenUrlRequestInterface
     /**
      * @param string $longUrl
      * @param string|null $domain
+     * @param string|null $name
      */
     public function __construct(
         string $longUrl,
         ?string $domain = null,
+        ?string $name = null,
     ) {
         $this->token = Token::create();
         $this->clientId = ClientId::create();
@@ -48,6 +56,10 @@ final class ShortenUrlRequest implements ShortenUrlRequestInterface
 
         $this->domain = ($domain)
             ? Domain::create($domain)
+            : null;
+
+        $this->name = ($name)
+            ? Name::create($name)
             : null;
     }
 
@@ -60,6 +72,7 @@ final class ShortenUrlRequest implements ShortenUrlRequestInterface
         return [
             'token'    => $this->token->value(),
             'clientId' => $this->clientId->value(),
+            'name'     => $this->name?->value(),
             'longUrl'  => $this->longUrl->value(),
             'domain'   => $this->domain?->value(),
         ];

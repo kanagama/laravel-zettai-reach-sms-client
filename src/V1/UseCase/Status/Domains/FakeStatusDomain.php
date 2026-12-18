@@ -21,6 +21,8 @@ final class FakeStatusDomain implements StatusDomainInterface, FakeStatusDomainI
     }
 
     /**
+     * API 仕様のレスポンス形式で、該当する SMS が 0 件の結果を返却する
+     *
      * @param  StatusRequest  $request
      * @return array
      */
@@ -32,7 +34,8 @@ final class FakeStatusDomain implements StatusDomainInterface, FakeStatusDomainI
                 [],
                 json_encode([
                     'responseCode'    => 0,
-                    'responseMessage' => 'Success',
+                    'responseMessage' => 'Success.',
+                    'status'          => [],
                 ]),
             ),
         );

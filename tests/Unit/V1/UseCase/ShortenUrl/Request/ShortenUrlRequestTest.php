@@ -5,6 +5,7 @@ namespace Kanagama\ZettaiReachSmsClient\Tests\Unit\UseCase\ShortenUrl\Request;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Config;
+use InvalidArgumentException;
 use Kanagama\ZettaiReachSmsClient\Tests\TestCase;
 use Kanagama\ZettaiReachSmsClient\V1\UseCase\ShortenUrl\Request\ShortenUrlRequest;
 use PHPUnit\Framework\Attributes\Group;
@@ -36,12 +37,14 @@ final class ShortenUrlRequestTest extends TestCase
     {
         $shortenUrlRequest = new ShortenUrlRequest(
             longUrl: 'https://example.com/very/long/url/path',
-            domain: 'short.example.com'
+            domain: 'short.example.com',
+            name: 'example',
         );
 
         $this->assertSame([
             'token'    => 'abcdefghijklmnopqrstuvwxyz012345',
             'clientId' => '98765',
+            'name'     => 'example',
             'longUrl'  => 'https://example.com/very/long/url/path',
             'domain'   => 'short.example.com',
         ], $shortenUrlRequest->toAll());
@@ -62,5 +65,18 @@ final class ShortenUrlRequestTest extends TestCase
             'clientId' => '98765',
             'longUrl'  => 'https://example.com/very/long/url/path',
         ], $shortenUrlRequest->toArray());
+    }
+
+    #[Test]
+    #[Group('unit')]
+    #[Group('ShortenUrlRequest')]
+    public function nameが256文字を超える場合は例外を投げる(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        new ShortenUrlRequest(
+            longUrl: 'https://example.com/very/long/url/path',
+            name: str_repeat('a', 257),
+        );
     }
 }

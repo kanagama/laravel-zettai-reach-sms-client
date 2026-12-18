@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Kanagama\ZettaiReachSmsClient\Tests\Unit\Parameters;
 
+use InvalidArgumentException;
 use Kanagama\ZettaiReachSmsClient\Tests\TestCase;
 use Kanagama\ZettaiReachSmsClient\Parameters\CarrierId;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -43,6 +44,46 @@ final class CarrierIdTest extends TestCase
             ],
             '楽天' => [
                 'value' => CarrierId::getRakuten(),
+            ],
+        ];
+    }
+
+    #[Test]
+    #[Group('unit')]
+    #[Group('parameters')]
+    #[Group('CarrierId')]
+    #[DataProvider('invalidProvider')]
+    public function 仕様のキャリアID以外は例外を投げる(
+        string $value,
+    ): void {
+        $this->expectException(InvalidArgumentException::class);
+
+        CarrierId::create($value);
+    }
+
+    /**
+     * @return array
+     */
+    public static function invalidProvider(): array
+    {
+        return [
+            '存在しないキャリアID' => [
+                'value' => '102',
+            ],
+            '判別不可（999）' => [
+                'value' => '999',
+            ],
+            '数字の後ろに文字列' => [
+                'value' => '101abc',
+            ],
+            '先頭ゼロ' => [
+                'value' => '0101',
+            ],
+            '前後の空白' => [
+                'value' => ' 101 ',
+            ],
+            '空文字' => [
+                'value' => '',
             ],
         ];
     }

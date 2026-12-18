@@ -16,9 +16,10 @@ final class GroupTag implements ValueObjectInterface
     private function __construct(
         private readonly string $value
     ) {
-        // 1文字から200文字の半角英数字、記号（制御文字や改行は除外）
-        if (!preg_match('/^[\x20-\x7E]{1,200}$/', $this->value) || preg_match('/[\x00-\x1F\x7F]/', $this->value)) {
-            throw new InvalidArgumentException('clientTagは1文字から200文字の半角英数字、記号である必要があります。');
+        // 1文字から200文字まで（全角/半角問わず文字数でカウント）
+        // 制御文字（改行・タブ等）と不正な UTF-8 は許可しない（D 修飾子で末尾の改行も許可しない）
+        if (!preg_match('/^[^\p{Cc}]{1,200}$/uD', $this->value)) {
+            throw new InvalidArgumentException('groupTagは制御文字を含まない1文字から200文字の文字列である必要があります。');
         }
     }
 

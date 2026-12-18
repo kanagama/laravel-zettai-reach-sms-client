@@ -21,35 +21,44 @@ final class ApiCancelReservationDomainTest extends TestCase
     #[Group('execute')]
     public function 処理を正しく実行できる(): void
     {
-        $psrResponse = new Psr7Response(
-            200,
-            ['Content-Type' => 'application/json'],
-            json_encode([
-                'responseCode'    => 0,
-                'responseMessage' => 'Success.',
-                'count'           => 1,
-            ]),
+        $responseBody = [
+            'responseCode'    => 0,
+            'responseMessage' => 'Success.',
+            'clientTag'       => '12345678',
+        ];
+        $response = new Response(
+            new Psr7Response(
+                200,
+                ['Content-Type' => 'application/json'],
+                json_encode($responseBody),
+            ),
         );
-        $response = new Response($psrResponse);
 
+        $params = [
+            'token'     => 'abcdefghijklmnopqrstuvwxyz012345',
+            'clientId'  => '98765',
+            'clientTag' => '12345678',
+        ];
+
+        // 仕様どおり GET で送信される
         $zettaiReachHttpMock = $this->createMock(ZettaiReachHttpInterface::class);
         $zettaiReachHttpMock->expects($this->once())
-            ->method('postForm')
+            ->method('get')
+            ->with('https://sms-api.aossms.com/p5/api/cancelreservation.json', $params)
             ->willReturn($response);
+        $zettaiReachHttpMock->expects($this->never())
+            ->method('postForm');
         $this->instance(ZettaiReachHttpInterface::class, $zettaiReachHttpMock);
 
         $cancelReservationRequestMock = $this->createMock(CancelReservationRequestInterface::class);
         $cancelReservationRequestMock->expects($this->once())
             ->method('toArray')
-            ->willReturn([
-                'token'     => 'abcdefghijklmnopqrstuvwxyz012345',
-                'smsCode'   => '123456',
-                'clientId'  => '98765',
-                'clientTag' => '12345678',
-            ]);
+            ->willReturn($params);
 
         /** @var ApiCancelReservationDomain */
         $apiCancelReservationDomain = app()->make(ApiCancelReservationDomainInterface::class);
-        $response = $apiCancelReservationDomain->execute($cancelReservationRequestMock);
+        $result = $apiCancelReservationDomain->execute($cancelReservationRequestMock);
+
+        $this->assertSame($responseBody, $result);
     }
 }

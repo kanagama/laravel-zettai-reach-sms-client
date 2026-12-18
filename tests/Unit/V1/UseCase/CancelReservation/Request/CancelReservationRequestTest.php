@@ -5,6 +5,7 @@ namespace Kanagama\ZettaiReachSmsClient\Tests\Unit\UseCase\CancelReservation\Req
 
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Config;
+use InvalidArgumentException;
 use Kanagama\ZettaiReachSmsClient\Tests\TestCase;
 use Kanagama\ZettaiReachSmsClient\V1\UseCase\CancelReservation\Request\CancelReservationRequest;
 use PHPUnit\Framework\Attributes\Group;
@@ -36,19 +37,12 @@ final class CancelReservationRequestTest extends TestCase
     {
         $cancelReservationRequest = new CancelReservationRequest(
             clientTag: '12345678',
-            scheduleTime: '2025-12-31 15:30',
-            scheduleDate: '20251231',
-            groupTag: 'group1'
         );
 
         $this->assertSame([
-            'token'        => 'abcdefghijklmnopqrstuvwxyz012345',
-            'smsCode'      => '123456',
-            'clientId'     => '98765',
-            'clientTag'    => '12345678',
-            'scheduleTime' => '2025-12-31 15:30',
-            'scheduleDate' => '20251231',
-            'groupTag'     => 'group1',
+            'token'     => 'abcdefghijklmnopqrstuvwxyz012345',
+            'clientId'  => '98765',
+            'clientTag' => '12345678',
         ], $cancelReservationRequest->toAll());
     }
 
@@ -63,10 +57,21 @@ final class CancelReservationRequestTest extends TestCase
         );
 
         $this->assertSame([
-            'token'    => 'abcdefghijklmnopqrstuvwxyz012345',
-            'smsCode'  => '123456',
-            'clientId' => '98765',
+            'token'     => 'abcdefghijklmnopqrstuvwxyz012345',
+            'clientId'  => '98765',
             'clientTag' => '12345678',
         ], $cancelReservationRequest->toArray());
+    }
+
+    #[Test]
+    #[Group('unit')]
+    #[Group('CancelReservationRequest')]
+    public function clientTagが空文字の場合は例外を投げる(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        new CancelReservationRequest(
+            clientTag: '',
+        );
     }
 }

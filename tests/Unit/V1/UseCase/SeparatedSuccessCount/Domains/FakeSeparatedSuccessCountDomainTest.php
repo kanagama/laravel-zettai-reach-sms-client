@@ -25,8 +25,9 @@ final class FakeSeparatedSuccessCountDomainTest extends TestCase
         $response = $fakeSeparatedSuccessCountDomain->execute($separatedSuccessCountRequest);
 
         $this->assertSame([
-            'responseCode'    => 0,
-            'responseMessage' => 'Success',
+            'responseCode'          => 0,
+            'responseMessage'       => 'Success.',
+            'separatedSuccessCount' => [],
         ], $response);
     }
 }

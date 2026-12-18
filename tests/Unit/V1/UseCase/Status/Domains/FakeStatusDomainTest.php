@@ -26,7 +26,8 @@ final class FakeStatusDomainTest extends TestCase
 
         $this->assertSame([
             'responseCode'    => 0,
-            'responseMessage' => 'Success',
+            'responseMessage' => 'Success.',
+            'status'          => [],
         ], $response);
     }
 }

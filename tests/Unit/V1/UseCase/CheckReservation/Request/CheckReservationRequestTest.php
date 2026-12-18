@@ -5,8 +5,10 @@ namespace Kanagama\ZettaiReachSmsClient\Tests\Unit\UseCase\CheckReservation\Requ
 
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Config;
+use InvalidArgumentException;
 use Kanagama\ZettaiReachSmsClient\Tests\TestCase;
 use Kanagama\ZettaiReachSmsClient\V1\UseCase\CheckReservation\Request\CheckReservationRequest;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 
@@ -68,5 +70,52 @@ final class CheckReservationRequestTest extends TestCase
             'clientId' => '98765',
             'clientTag' => '12345678',
         ], $checkReservationRequest->toArray());
+    }
+
+    #[Test]
+    #[Group('unit')]
+    #[Group('CheckReservationRequest')]
+    #[Group('toArray')]
+    public function scheduleDateとgroupTagの組み合わせで配列を返す(): void
+    {
+        $checkReservationRequest = new CheckReservationRequest(
+            scheduleDate: '20251231',
+            groupTag: 'group1',
+        );
+
+        $this->assertSame([
+            'token'        => 'abcdefghijklmnopqrstuvwxyz012345',
+            'smsCode'      => '123456',
+            'clientId'     => '98765',
+            'scheduleDate' => '20251231',
+            'groupTag'     => 'group1',
+        ], $checkReservationRequest->toArray());
+    }
+
+    #[Test]
+    #[Group('unit')]
+    #[Group('CheckReservationRequest')]
+    #[DataProvider('missingRequiredProvider')]
+    public function clientTag_scheduleTime_scheduleDateのいずれも指定しない場合は例外を投げる(
+        array $arguments,
+    ): void {
+        $this->expectException(InvalidArgumentException::class);
+
+        new CheckReservationRequest(...$arguments);
+    }
+
+    /**
+     * @return array
+     */
+    public static function missingRequiredProvider(): array
+    {
+        return [
+            '未指定' => [
+                'arguments' => [],
+            ],
+            'groupTagのみ' => [
+                'arguments' => ['groupTag' => 'group1'],
+            ],
+        ];
     }
 }

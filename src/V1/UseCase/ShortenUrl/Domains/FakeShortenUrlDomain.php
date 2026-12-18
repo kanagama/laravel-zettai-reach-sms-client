@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Kanagama\ZettaiReachSmsClient\V1\UseCase\ShortenUrl\Domains;
 
+use Carbon\CarbonImmutable;
 use GuzzleHttp\Psr7\Response as PsrResponse;
 use Illuminate\Http\Client\Response;
 use Kanagama\ZettaiReachSmsClient\Http\ZettaiReachResponse;
@@ -21,11 +22,16 @@ final class FakeShortenUrlDomain implements ShortenUrlDomainInterface, FakeShort
     }
 
     /**
+     * API 仕様のレスポンス形式で結果を返却する
+     * 実際には登録しないため、shortUrl にはオリジナル URL をそのまま返却する
+     *
      * @param  ShortenUrlRequest  $request
      * @return array
      */
     public function execute(ShortenUrlRequestInterface $request): array
     {
+        $params = $request->toArray();
+
         $response = new Response(
             new PsrResponse(
                 200,
@@ -33,6 +39,9 @@ final class FakeShortenUrlDomain implements ShortenUrlDomainInterface, FakeShort
                 json_encode([
                     'responseCode'    => 0,
                     'responseMessage' => 'Success',
+                    'shortUrl'        => $params['longUrl'],
+                    // name を指定しない場合は Shorturl-YYYYMMDDHHMMSSsss（sss はミリ秒）が登録される
+                    'name'            => $params['name'] ?? 'Shorturl-' . CarbonImmutable::now()->format('YmdHisv'),
                 ]),
             ),
         );

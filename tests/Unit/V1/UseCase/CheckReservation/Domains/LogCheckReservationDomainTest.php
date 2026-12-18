@@ -33,7 +33,9 @@ final class LogCheckReservationDomainTest extends TestCase
 
         $this->assertSame([
             'responseCode'    => 0,
-            'responseMessage' => 'Success',
+            'responseMessage' => 'Success.',
+            'count'           => 0,
+            'status'          => [],
         ], $response);
     }
 }

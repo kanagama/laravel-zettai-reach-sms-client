@@ -5,6 +5,7 @@ namespace Kanagama\ZettaiReachSmsClient\Tests\Unit\UseCase\Status\Request;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Config;
+use InvalidArgumentException;
 use Kanagama\ZettaiReachSmsClient\Tests\TestCase;
 use Kanagama\ZettaiReachSmsClient\V1\UseCase\Status\Request\StatusRequest;
 use PHPUnit\Framework\Attributes\Group;
@@ -36,12 +37,13 @@ final class StatusRequestTest extends TestCase
     {
         $statusRequest = new StatusRequest(
             clientTag: '12345678',
+            date: '20251225',
         );
 
         $this->assertSame([
             'token'     => 'abcdefghijklmnopqrstuvwxyz012345',
-            'smsCode'   => '123456',
             'clientId'  => '98765',
+            'date'      => '20251225',
             'clientTag' => '12345678',
         ], $statusRequest->toAll());
     }
@@ -50,7 +52,7 @@ final class StatusRequestTest extends TestCase
     #[Group('unit')]
     #[Group('StatusRequest')]
     #[Group('toArray')]
-    public function toArrayが正しく配列を返す(): void
+    public function clientTagのみ指定した場合のtoArrayが正しく配列を返す(): void
     {
         $statusRequest = new StatusRequest(
             clientTag: '12345678',
@@ -58,9 +60,61 @@ final class StatusRequestTest extends TestCase
 
         $this->assertSame([
             'token'     => 'abcdefghijklmnopqrstuvwxyz012345',
-            'smsCode'   => '123456',
             'clientId'  => '98765',
             'clientTag' => '12345678',
         ], $statusRequest->toArray());
+    }
+
+    #[Test]
+    #[Group('unit')]
+    #[Group('StatusRequest')]
+    #[Group('toArray')]
+    public function dateのみ指定した場合のtoArrayが正しく配列を返す(): void
+    {
+        $statusRequest = new StatusRequest(
+            date: '20251225',
+        );
+
+        $this->assertSame([
+            'token'    => 'abcdefghijklmnopqrstuvwxyz012345',
+            'clientId' => '98765',
+            'date'     => '20251225',
+        ], $statusRequest->toArray());
+    }
+
+    #[Test]
+    #[Group('unit')]
+    #[Group('StatusRequest')]
+    public function clientTagとdateのどちらも指定しない場合は例外を投げる(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        new StatusRequest();
+    }
+
+    #[Test]
+    #[Group('unit')]
+    #[Group('StatusRequest')]
+    public function clientTagは203文字まで指定できる(): void
+    {
+        $clientTag = str_repeat('a', 203);
+
+        $statusRequest = new StatusRequest(
+            clientTag: $clientTag,
+        );
+
+        $this->assertSame($clientTag, $statusRequest->toArray()['clientTag']);
+    }
+
+    #[Test]
+    #[Group('unit')]
+    #[Group('StatusRequest')]
+    public function clientTagが203文字を超える場合は例外を投げる(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        new StatusRequest(
+            clientTag: str_repeat('a', 204),
+        );
     }
 }

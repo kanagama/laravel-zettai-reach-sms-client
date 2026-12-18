@@ -5,8 +5,10 @@ namespace Kanagama\ZettaiReachSmsClient\Tests\Unit\UseCase\CancelReservationAll\
 
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Config;
+use InvalidArgumentException;
 use Kanagama\ZettaiReachSmsClient\Tests\TestCase;
 use Kanagama\ZettaiReachSmsClient\V1\UseCase\CancelReservationAll\Request\CancelReservationAllRequest;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 
@@ -35,14 +37,17 @@ final class CancelReservationAllRequestTest extends TestCase
     public function toAllが正しく配列を返す(): void
     {
         $cancelReservationAllRequest = new CancelReservationAllRequest(
-            scheduleDate: '20251231'
+            startDate: '20251201',
+            endDate: '20251231',
+            groupTag: 'group1',
         );
 
         $this->assertSame([
-            'token'        => 'abcdefghijklmnopqrstuvwxyz012345',
-            'smsCode'      => '123456',
-            'clientId'     => '98765',
-            'scheduleDate' => '20251231',
+            'token'     => 'abcdefghijklmnopqrstuvwxyz012345',
+            'clientId'  => '98765',
+            'startDate' => '20251201',
+            'endDate'   => '20251231',
+            'groupTag'  => 'group1',
         ], $cancelReservationAllRequest->toAll());
     }
 
@@ -50,17 +55,60 @@ final class CancelReservationAllRequestTest extends TestCase
     #[Group('unit')]
     #[Group('CancelReservationAllRequest')]
     #[Group('toArray')]
-    public function toArrayが正しく配列を返す(): void
+    public function toArrayは指定した項目のみ返す(): void
     {
         $cancelReservationAllRequest = new CancelReservationAllRequest(
-            scheduleDate: '20251231'
+            groupTag: 'group1',
         );
 
         $this->assertSame([
-            'token'        => 'abcdefghijklmnopqrstuvwxyz012345',
-            'smsCode'      => '123456',
-            'clientId'     => '98765',
-            'scheduleDate' => '20251231',
+            'token'    => 'abcdefghijklmnopqrstuvwxyz012345',
+            'clientId' => '98765',
+            'groupTag' => 'group1',
         ], $cancelReservationAllRequest->toArray());
+    }
+
+    #[Test]
+    #[Group('unit')]
+    #[Group('CancelReservationAllRequest')]
+    #[Group('toArray')]
+    public function すべて未指定の場合はtokenとclientIdのみ返す(): void
+    {
+        $cancelReservationAllRequest = new CancelReservationAllRequest();
+
+        $this->assertSame([
+            'token'    => 'abcdefghijklmnopqrstuvwxyz012345',
+            'clientId' => '98765',
+        ], $cancelReservationAllRequest->toArray());
+    }
+
+    #[Test]
+    #[Group('unit')]
+    #[Group('CancelReservationAllRequest')]
+    #[DataProvider('emptyStringProvider')]
+    public function 空文字を指定した場合は未指定扱いにせず例外を投げる(
+        array $arguments,
+    ): void {
+        $this->expectException(InvalidArgumentException::class);
+
+        new CancelReservationAllRequest(...$arguments);
+    }
+
+    /**
+     * @return array
+     */
+    public static function emptyStringProvider(): array
+    {
+        return [
+            'startDate' => [
+                'arguments' => ['startDate' => ''],
+            ],
+            'endDate' => [
+                'arguments' => ['endDate' => ''],
+            ],
+            'groupTag' => [
+                'arguments' => ['groupTag' => ''],
+            ],
+        ];
     }
 }

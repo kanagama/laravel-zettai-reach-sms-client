@@ -21,43 +21,53 @@ final class ApiCheckReservationDomainTest extends TestCase
     #[Group('execute')]
     public function 処理を正しく実行できる(): void
     {
-        $psrResponse = new Psr7Response(
-            200,
-            ['Content-Type' => 'application/json'],
-            json_encode([
-                'responseCode'    => 0,
-                'responseMessage' => 'Success.',
-                'count'           => 1,
-                'status'          => [
-                    [
-                        'clientTag'    => '12345678',
-                        'phoneNumber'  => '+819012345678',
-                        'smsMessage'   => 'example message',
-                        'scheduleTime' => '2025-12-31 15:30',
-                    ]
-                ]
-            ]),
+        $responseBody = [
+            'responseCode'    => 0,
+            'responseMessage' => 'Success.',
+            'count'           => 1,
+            'status'          => [
+                [
+                    'scheduleTime' => '2025-12-31 15:30',
+                    'phoneNumber'  => '+819012345678',
+                    'message'      => 'example message',
+                    'smsCode'      => 123456,
+                    'clientTag'    => '12345678',
+                ],
+            ],
+        ];
+        $response = new Response(
+            new Psr7Response(
+                200,
+                ['Content-Type' => 'application/json'],
+                json_encode($responseBody),
+            ),
         );
-        $response = new Response($psrResponse);
+
+        $params = [
+            'token'     => 'abcdefghijklmnopqrstuvwxyz012345',
+            'smsCode'   => '123456',
+            'clientId'  => '98765',
+            'clientTag' => '12345678',
+        ];
 
         $zettaiReachHttpMock = $this->createMock(ZettaiReachHttpInterface::class);
         $zettaiReachHttpMock->expects($this->once())
             ->method('get')
+            ->with('https://sms-api.aossms.com/p5/api/checkreservation.json', $params)
             ->willReturn($response);
+        $zettaiReachHttpMock->expects($this->never())
+            ->method('postForm');
         $this->instance(ZettaiReachHttpInterface::class, $zettaiReachHttpMock);
 
         $checkReservationRequestMock = $this->createMock(CheckReservationRequestInterface::class);
         $checkReservationRequestMock->expects($this->once())
             ->method('toArray')
-            ->willReturn([
-                'token'     => 'abcdefghijklmnopqrstuvwxyz012345',
-                'smsCode'   => '123456',
-                'clientId'  => '98765',
-                'clientTag' => '12345678',
-            ]);
+            ->willReturn($params);
 
         /** @var ApiCheckReservationDomain */
         $apiCheckReservationDomain = app()->make(ApiCheckReservationDomainInterface::class);
-        $response = $apiCheckReservationDomain->execute($checkReservationRequestMock);
+        $result = $apiCheckReservationDomain->execute($checkReservationRequestMock);
+
+        $this->assertSame($responseBody, $result);
     }
 }

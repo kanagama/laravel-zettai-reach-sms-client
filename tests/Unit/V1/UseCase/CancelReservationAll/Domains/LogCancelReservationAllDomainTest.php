@@ -33,7 +33,7 @@ final class LogCancelReservationAllDomainTest extends TestCase
 
         $this->assertSame([
             'responseCode'    => 0,
-            'responseMessage' => 'Success',
+            'responseMessage' => 'Success.',
         ], $response);
     }
 }

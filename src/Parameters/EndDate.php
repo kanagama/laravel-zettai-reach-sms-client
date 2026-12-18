@@ -19,12 +19,12 @@ final class EndDate implements ValueObjectInterface
     ) {
         // yyyyMMdd 形式である
         if (!DateValidator::isYmdFormat($this->value)) {
-            throw new InvalidArgumentException('ScheduleDateはyyyyMMdd形式である必要があります。');
+            throw new InvalidArgumentException('EndDateはyyyyMMdd形式である必要があります。');
         }
 
         // 正しい日付である
         if (!DateValidator::isYmdValidDate($this->value)) {
-            throw new InvalidArgumentException('ScheduleDateは正しい日付である必要があります。');
+            throw new InvalidArgumentException('EndDateは正しい日付である必要があります。');
         }
     }
 

@@ -33,7 +33,9 @@ final class LogTemplateDomainTest extends TestCase
 
         $this->assertSame([
             'responseCode'    => 0,
-            'responseMessage' => 'Success',
+            'responseMessage' => 'Success.',
+            'count'           => 0,
+            'templates'       => [],
         ], $response);
     }
 }

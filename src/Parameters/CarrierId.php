@@ -44,7 +44,8 @@ final class CarrierId implements ValueObjectInterface
     private function __construct(
         private readonly string $value
     ) {
-        if (!in_array((int) $this->value, array_keys(self::toArray()), true)) {
+        // (int) キャストで比較すると '101abc' なども通ってしまうため、キーの存在で厳密に判定する
+        if (!array_key_exists($this->value, self::toArray())) {
             throw new InvalidArgumentException('CarrierId が不正です。' . $this->value);
         }
     }

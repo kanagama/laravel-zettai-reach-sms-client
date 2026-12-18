@@ -17,11 +17,17 @@ final class LogCancelReservationDomainTest extends TestCase
     #[Group('unit')]
     #[Group('CancelReservationDomain')]
     #[Group('execute')]
-    public function ½èÍı¤òÀµ¤·¤¯¼Â¹Ô¤Ç¤­¤ë(): void
+    public function å‡¦ç†ã‚’æ­£ã—ãå®Ÿè¡Œã§ãã‚‹(): void
     {
         Log::spy();
 
         $cancelReservationRequestMock = $this->createMock(CancelReservationRequestInterface::class);
+        $cancelReservationRequestMock->method('toArray')
+            ->willReturn([
+                'token'     => 'abcdefghijklmnopqrstuvwxyz012345',
+                'clientId'  => '98765',
+                'clientTag' => '12345678',
+            ]);
 
         /** @var LogCancelReservationDomain */
         $logCancelReservationDomain = app()->make(LogCancelReservationDomainInterface::class);
@@ -33,7 +39,8 @@ final class LogCancelReservationDomainTest extends TestCase
 
         $this->assertSame([
             'responseCode'    => 0,
-            'responseMessage' => 'Success',
+            'responseMessage' => 'Success.',
+            'clientTag'       => '12345678',
         ], $response);
     }
 }

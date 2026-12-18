@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Kanagama\ZettaiReachSmsClient\V1\UseCase\CheckReservation\Request;
 
+use InvalidArgumentException;
 use Kanagama\ZettaiReachSmsClient\Parameters\ClientId;
 use Kanagama\ZettaiReachSmsClient\Parameters\ClientTag;
 use Kanagama\ZettaiReachSmsClient\Parameters\GroupTag;
@@ -82,6 +83,11 @@ final class CheckReservationRequest implements CheckReservationRequestInterface
         $this->groupTag = ($groupTag)
             ? GroupTag::create($groupTag)
             : null;
+
+        // clientTag, scheduleTime, scheduleDate のいずれかが必須（groupTag は scheduleTime, scheduleDate との組み合わせ条件）
+        if ($this->clientTag === null && $this->scheduleTime === null && $this->scheduleDate === null) {
+            throw new InvalidArgumentException('clientTag, scheduleTime, scheduleDate のいずれかを指定する必要があります。');
+        }
     }
 
     /**

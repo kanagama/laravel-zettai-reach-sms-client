@@ -16,7 +16,7 @@ final class LongUrl implements ValueObjectInterface
     private function __construct(
         private readonly string $value,
     ) {
-        // 1文字以上2000文字以下である
+        // 1文字以上2048文字以下である
         $length = mb_strlen($this->value);
         if ($length < 1 || $length > 2048) {
             throw new InvalidArgumentException('longUrlは1文字以上2048文字以下である必要があります。');

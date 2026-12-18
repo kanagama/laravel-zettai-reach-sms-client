@@ -4,12 +4,15 @@ declare(strict_types=1);
 namespace Kanagama\ZettaiReachSmsClient\V1\UseCase\CancelReservationAll\Request;
 
 use Kanagama\ZettaiReachSmsClient\Parameters\ClientId;
-use Kanagama\ZettaiReachSmsClient\Parameters\ScheduleDate;
-use Kanagama\ZettaiReachSmsClient\Parameters\SmsCode;
+use Kanagama\ZettaiReachSmsClient\Parameters\EndDate;
+use Kanagama\ZettaiReachSmsClient\Parameters\GroupTag;
+use Kanagama\ZettaiReachSmsClient\Parameters\StartDate;
 use Kanagama\ZettaiReachSmsClient\Parameters\Token;
 
 /**
  * CommonMT 予約送信一括キャンセル
+ *
+ * startDate、endDate、groupTag をすべて指定しない場合はすべての予約がキャンセルされる
  */
 final class CancelReservationAllRequest implements CancelReservationAllRequestInterface
 {
@@ -19,31 +22,51 @@ final class CancelReservationAllRequest implements CancelReservationAllRequestIn
     private readonly Token $token;
 
     /**
-     * @var SmsCode
-     */
-    private readonly SmsCode $smsCode;
-
-    /**
      * @var ClientId
      */
     private readonly ClientId $clientId;
 
     /**
-     * @var ScheduleDate
+     * @var StartDate|null
      */
-    private readonly ScheduleDate $scheduleDate;
+    private readonly ?StartDate $startDate;
 
     /**
-     * @param string $scheduleDate
+     * @var EndDate|null
+     */
+    private readonly ?EndDate $endDate;
+
+    /**
+     * @var GroupTag|null
+     */
+    private readonly ?GroupTag $groupTag;
+
+    /**
+     * @param string|null $startDate
+     * @param string|null $endDate
+     * @param string|null $groupTag
      */
     public function __construct(
-        string $scheduleDate,
+        ?string $startDate = null,
+        ?string $endDate = null,
+        ?string $groupTag = null,
     ) {
         $this->token = Token::create();
         $this->clientId = ClientId::create();
-        $this->smsCode = SmsCode::create();
 
-        $this->scheduleDate = ScheduleDate::create($scheduleDate);
+        // 未指定扱いになるとキャンセル範囲が広がる（すべて未指定だと全予約がキャンセルされる）ため、
+        // null 以外は空文字であってもバリデーションを行う
+        $this->startDate = ($startDate !== null)
+            ? StartDate::create($startDate)
+            : null;
+
+        $this->endDate = ($endDate !== null)
+            ? EndDate::create($endDate)
+            : null;
+
+        $this->groupTag = ($groupTag !== null)
+            ? GroupTag::create($groupTag)
+            : null;
     }
 
     /**
@@ -53,10 +76,11 @@ final class CancelReservationAllRequest implements CancelReservationAllRequestIn
     public function toAll(): array
     {
         return [
-            'token'        => $this->token->value(),
-            'smsCode'      => $this->smsCode->value(),
-            'clientId'     => $this->clientId->value(),
-            'scheduleDate' => $this->scheduleDate->value(),
+            'token'     => $this->token->value(),
+            'clientId'  => $this->clientId->value(),
+            'startDate' => $this->startDate?->value(),
+            'endDate'   => $this->endDate?->value(),
+            'groupTag'  => $this->groupTag?->value(),
         ];
     }
 

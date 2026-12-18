@@ -68,4 +68,50 @@ final class GroupTagTest extends TestCase
 
         GroupTag::create('');
     }
+
+    #[Test]
+    #[Group('unit')]
+    #[Group('parameters')]
+    #[Group('GroupTag')]
+    public function 全角文字を含む場合もオブジェクト化出来る(): void
+    {
+        $groupTag = GroupTag::create('キャンペーン2025');
+
+        $this->assertSame('キャンペーン2025', $groupTag->value());
+    }
+
+    #[Test]
+    #[Group('unit')]
+    #[Group('parameters')]
+    #[Group('GroupTag')]
+    public function 全角文字で200文字の場合、例外が発生しない(): void
+    {
+        // 全角/半角問わず文字数でカウントする
+        $value = str_repeat('あ', 200);
+        $groupTag = GroupTag::create($value);
+
+        $this->assertSame($value, $groupTag->value());
+    }
+
+    #[Test]
+    #[Group('unit')]
+    #[Group('parameters')]
+    #[Group('GroupTag')]
+    public function 全角文字で200文字を超える場合、例外が発生する(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        GroupTag::create(str_repeat('あ', 201));
+    }
+
+    #[Test]
+    #[Group('unit')]
+    #[Group('parameters')]
+    #[Group('GroupTag')]
+    public function タブを含む場合、例外が発生する(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        GroupTag::create("Invalid\tTag");
+    }
 }

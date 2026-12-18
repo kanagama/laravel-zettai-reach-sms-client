@@ -21,41 +21,56 @@ final class ApiStatusDomainTest extends TestCase
     #[Group('execute')]
     public function 処理を正しく実行できる(): void
     {
-        $psrResponse = new Psr7Response(
-            200,
-            ['Content-Type' => 'application/json'],
-            json_encode([
-                'responseCode'    => 0,
-                'responseMessage' => 'Success.',
-                'clientTag'       => '12345678',
-                'phoneNumber'     => '+819012345678',
-                'smsMessage'      => 'example message',
-                'sendStatus'      => 2,
-                'carrierStatus'   => 0,
-                'sendTime'        => '2025-12-31 15:30:00',
-                'receiveTime'     => '2025-12-31 15:30:10'
-            ]),
+        $responseBody = [
+            'responseCode'    => 0,
+            'responseMessage' => 'Success.',
+            'status'          => [
+                [
+                    'dateTime'              => '20251225 123030123',
+                    'phoneNumber'           => '+819012345678',
+                    'message'               => 'example message',
+                    'smsCode'               => 123456,
+                    'carrierId'             => '101',
+                    'carrierName'           => 'AU',
+                    'statusId'              => 2,
+                    'clientTag'             => '12345678',
+                    'detailedStatusId'      => '2',
+                    'separatedSuccessCount' => 1,
+                ],
+            ],
+        ];
+        $response = new Response(
+            new Psr7Response(
+                200,
+                ['Content-Type' => 'application/json'],
+                json_encode($responseBody),
+            ),
         );
-        $response = new Response($psrResponse);
+
+        $params = [
+            'token'     => 'abcdefghijklmnopqrstuvwxyz012345',
+            'clientId'  => '98765',
+            'clientTag' => '12345678',
+        ];
 
         $zettaiReachHttpMock = $this->createMock(ZettaiReachHttpInterface::class);
         $zettaiReachHttpMock->expects($this->once())
             ->method('get')
+            ->with('https://sms-api.aossms.com/p5/api/status.json', $params)
             ->willReturn($response);
+        $zettaiReachHttpMock->expects($this->never())
+            ->method('postForm');
         $this->instance(ZettaiReachHttpInterface::class, $zettaiReachHttpMock);
 
         $statusRequestMock = $this->createMock(StatusRequestInterface::class);
         $statusRequestMock->expects($this->once())
             ->method('toArray')
-            ->willReturn([
-                'token'     => 'abcdefghijklmnopqrstuvwxyz012345',
-                'smsCode'   => '123456',
-                'clientId'  => '98765',
-                'clientTag' => '12345678',
-            ]);
+            ->willReturn($params);
 
         /** @var ApiStatusDomain */
         $apiStatusDomain = app()->make(ApiStatusDomainInterface::class);
-        $response = $apiStatusDomain->execute($statusRequestMock);
+        $result = $apiStatusDomain->execute($statusRequestMock);
+
+        $this->assertSame($responseBody, $result);
     }
 }

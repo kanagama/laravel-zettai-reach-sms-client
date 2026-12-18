@@ -62,11 +62,15 @@ ZETTAI_REACH_SMS_DRIVER="fake"
 - `ZETTAI_REACH_SMS_TOKEN`: アカウント登録時に発行されるアクセスキー（32文字の半角英数字）/ Access key issued during account registration (32 alphanumeric characters)
 - `ZETTAI_REACH_SMS_CLIENT_ID`: 契約クライアントID（半角数字）/ Contract client ID (numeric)
 - `ZETTAI_REACH_SMS_TIMEOUT_SECONDS`: タイムアウト時間（秒、デフォルト: 10）/ Timeout duration (seconds, default: 10)
-- `ZETTAI_REACH_SMS_CODE`: 契約クライアントSMSコード / Contract client SMS Code
+- `ZETTAI_REACH_SMS_CODE`: 送信元 SMS コード（5桁または6桁）/ Sender SMS code (5 or 6 digits)
 - `ZETTAI_REACH_SMS_DRIVER`: 送信ドライバの選択 ('api' or 'fake' or 'log') / Select Sending Driver ('api' or 'fake' or 'log')
     - fake: API送信を行わない / Do Not Send API Requests
     - log: API送信を行わない。ログを出力する / Do Not Send API Requests. Export Logs.
     - api: API送信を行う / Send API Requests
+
+fake / log ドライバでは API を呼び出さず、API 仕様と同じ形式のダミーレスポンスを返します。
+
+The fake / log drivers do not call the API and return a dummy response in the same format as the API specification.
 
 
 ### config ファイルの内容 / Configuration File Content
@@ -94,6 +98,10 @@ return [
 
 This library supports both static and dynamic invocation.
 
+API が `responseCode` 0 以外（エラー）を返した場合は `Kanagama\ZettaiReachSmsClient\Exceptions\ApiException` が、パラメータが API 仕様を満たさない場合は `InvalidArgumentException` が送出されます。
+
+If the API returns a `responseCode` other than 0 (error), `Kanagama\ZettaiReachSmsClient\Exceptions\ApiException` is thrown. If a parameter does not satisfy the API specification, `InvalidArgumentException` is thrown.
+
 ### CommonMT 送信 / Send SMS
 
 SMS を送信します。予約送信も可能です。
@@ -115,12 +123,17 @@ $response = ZettaiReachSmsClient::send(
 $response = ZettaiReachSmsClient::send(
     phoneNumber: '09012345678',
     message: 'これはテストメッセージです。',
-    carrierId: '101',           // キャリアID / Carrier ID (101: docomo, 103: au, 105: SoftBank, 106: Rakuten Mobile)
+    carrierId: '101',           // キャリアID / Carrier ID (101: au, 103: docomo, 105: SoftBank, 106: 楽天モバイル / Rakuten Mobile)
     clientTag: 'unique-tag-001', // 送信ステータス確認用のユニークな識別文字列 / Unique identifier for checking send status
     scheduleTime: '2025-12-31 15:00', // 予約送信時間（yyyy-MM-dd HH:mm 形式）/ Scheduled send time (yyyy-MM-dd HH:mm format)
     groupTag: 'campaign-001',    // 予約確認・一括キャンセル用の識別文字列 / Identifier for checking/canceling scheduled messages
 );
 ```
+
+- `phoneNumber`: 日本国内形式（例: `09012345678`）または国際電話番号形式（例: `+819012345678`）/ Japanese domestic format (e.g. `09012345678`) or international format (e.g. `+819012345678`)
+- `message`: 1〜660文字（全角/半角問わず文字数でカウント）/ 1 to 660 characters (counted by characters regardless of full-width or half-width)
+- `clientTag`: DLR 通知を受信する場合に指定します。値の重複があるとエラーになります。/ Specify to receive DLR notifications. Duplicate values cause an error.
+- `clientTag` / `groupTag`: 1〜200文字（全角/半角問わず文字数でカウント。改行・タブなどの制御文字は指定できません）/ 1 to 200 characters (counted by characters regardless of full-width or half-width; control characters such as line breaks and tabs are not allowed)
 
 #### 動的呼び出し / Dynamic Method
 
@@ -156,8 +169,8 @@ public function sendSms(): void
 
 ```php
 [
-    'responseCode' => 0,                    // 0: 成功, 1以上: エラー / 0: Success, 1 or more: Error
-    'responseMessage' => 'Success.',        // 応答メッセージ / Response message
+    'responseCode' => 0,                    // 0: 成功 / 0: Success
+    'responseMessage' => 'Success',         // 応答メッセージ / Response message
     'phoneNumber' => '+819012345678',       // 送信先電話番号（国際電話番号形式）/ Destination phone number (international format)
     'smsMessage' => 'これはテストメッセージです。', // 送信したメッセージ / Sent message
 ]
@@ -168,6 +181,10 @@ public function sendSms(): void
 予約送信の状態を確認します。
 
 Check the status of scheduled SMS.
+
+`clientTag`、`scheduleTime`、`scheduleDate` のいずれかが必須です（優先度は clientTag > scheduleTime > scheduleDate）。`groupTag` を指定すると `scheduleTime` / `scheduleDate` との組み合わせ条件になります。
+
+One of `clientTag`, `scheduleTime` or `scheduleDate` is required (priority: clientTag > scheduleTime > scheduleDate). If `groupTag` is specified, it is combined with `scheduleTime` / `scheduleDate`.
 
 #### 静的呼び出し / Static Method
 
@@ -225,16 +242,16 @@ public function checkReservation(): void
 
 ```php
 [
-    'responseCode' => 0,        // 0: 成功, 1以上: エラー / 0: Success, 1 or more: Error
+    'responseCode' => 0,        // 0: 成功 / 0: Success
     'responseMessage' => 'Success.',
-    'count' => 1,               // 予約送信の件数 / Number of scheduled messages
-    'status' => [               // 予約送信のステータス情報の配列 / Array of scheduled message status information
+    'count' => 1,               // 予約中のジョブの件数 / Number of reserved jobs
+    'status' => [               // 予約送信の情報の配列 / Array of scheduled message information
         [
-            'clientTag' => 'unique-tag-001',
-            'phoneNumber' => '+819012345678',
-            'smsMessage' => 'これはテストメッセージです。',
-            'sendStatus' => 0,  // 0: 送信待ち, 1: 送信中, 2: 送信完了, 3: 送信失敗, 9: キャンセル済み / 0: Waiting, 1: Sending, 2: Sent, 3: Failed, 9: Cancelled
-            'scheduleTime' => '2025-12-31 15:00:00',
+            'scheduleTime' => '2025-12-31 15:00',     // 予約送信時間 / Scheduled send time
+            'phoneNumber' => '+819012345678',         // 送信先電話番号（国際電話番号形式）/ Destination phone number (international format)
+            'message' => 'これはテストメッセージです。', // 送信時に指定したメッセージ / Message specified when sending
+            'smsCode' => 12345,                       // 送信元 SMS コード / Sender SMS code
+            'clientTag' => 'unique-tag-001',          // 送信時に指定した clientTag / clientTag specified when sending
         ],
     ],
 ]
@@ -242,34 +259,17 @@ public function checkReservation(): void
 
 ### CommonMT 予約送信キャンセル / Cancel Scheduled SMS
 
-予約送信をキャンセルします。
+`clientTag` を指定して予約送信をキャンセルします。日付や `groupTag` でまとめてキャンセルする場合は [予約送信一括キャンセル](#commonmt-予約送信一括キャンセル--cancel-all-scheduled-sms) を使用してください。
 
-Cancel scheduled SMS.
+Cancel a scheduled SMS by `clientTag`. To cancel by date or `groupTag`, use [Cancel All Scheduled SMS](#commonmt-予約送信一括キャンセル--cancel-all-scheduled-sms).
 
 #### 静的呼び出し / Static Method
 
 ```php
 use Kanagama\ZettaiReachSmsClient\V1\ZettaiReachSmsClient;
 
-// clientTag でキャンセル / Cancel by clientTag
 $response = ZettaiReachSmsClient::cancelReservation(
     clientTag: 'unique-tag-001',
-);
-
-// scheduleTime でキャンセル / Cancel by scheduleTime
-$response = ZettaiReachSmsClient::cancelReservation(
-    scheduleTime: '2025-12-31 15:00',
-);
-
-// scheduleDate でキャンセル / Cancel by scheduleDate
-$response = ZettaiReachSmsClient::cancelReservation(
-    scheduleDate: '20251231',
-);
-
-// groupTag でまとめてキャンセル / Cancel by groupTag
-$response = ZettaiReachSmsClient::cancelReservation(
-    scheduleTime: '2025-12-31 15:00',
-    groupTag: 'campaign-001',
 );
 ```
 
@@ -285,15 +285,8 @@ public function __construct(
 
 public function cancelReservation(): void
 {
-    // clientTag でキャンセル / Cancel by clientTag
     $response = $this->smsClient->cancelReservation(
         clientTag: 'unique-tag-001',
-    );
-
-    // groupTag でまとめてキャンセル / Cancel by groupTag
-    $response = $this->smsClient->cancelReservation(
-        scheduleDate: '20251231',
-        groupTag: 'campaign-001',
     );
 }
 ```
@@ -302,26 +295,45 @@ public function cancelReservation(): void
 
 ```php
 [
-    'responseCode' => 0,        // 0: 成功, 1以上: エラー / 0: Success, 1 or more: Error
+    'responseCode' => 0,        // 0: 成功 / 0: Success
     'responseMessage' => 'Success.',
-    'count' => 1,               // キャンセルした予約送信の件数 / Number of cancelled scheduled messages
+    'clientTag' => 'unique-tag-001', // キャンセルした予約の clientTag / clientTag of the cancelled reservation
 ]
 ```
 
 ### CommonMT 予約送信一括キャンセル / Cancel All Scheduled SMS
 
-指定した日付の予約送信をすべてキャンセルします。
+日付範囲・`groupTag` を指定して予約送信をまとめてキャンセルします。
 
-Cancel all scheduled SMS for the specified date.
+Cancel scheduled SMS in bulk by date range and/or `groupTag`.
+
+| 指定したパラメータ / Parameters | キャンセル対象 / Cancelled reservations |
+| ---- | ---- |
+| `startDate` のみ / only | `startDate` 以降の予約 / On or after `startDate` |
+| `endDate` のみ / only | `endDate` 以前の予約 / On or before `endDate` |
+| `groupTag` のみ / only | `groupTag` が一致する予約 / Matching `groupTag` |
+| `groupTag` と `startDate` / `endDate` | `groupTag` と日付範囲が一致する予約 / Matching both `groupTag` and the date range |
+| すべて未指定 / None | **すべての予約 / All reservations** |
+
+> [!WARNING]
+> `startDate`、`endDate`、`groupTag` をすべて省略すると、**すべての予約がキャンセルされます**。
+>
+> If `startDate`, `endDate` and `groupTag` are all omitted, **all reservations will be cancelled**.
 
 #### 静的呼び出し / Static Method
 
 ```php
 use Kanagama\ZettaiReachSmsClient\V1\ZettaiReachSmsClient;
 
-// 指定日の予約送信をすべてキャンセル / Cancel all scheduled SMS for the specified date
+// 日付範囲でキャンセル / Cancel by date range
 $response = ZettaiReachSmsClient::cancelReservationAll(
-    scheduleDate: '20251231', // yyyyMMdd 形式 / yyyyMMdd format
+    startDate: '20251201', // yyyyMMdd 形式 / yyyyMMdd format
+    endDate: '20251231',   // yyyyMMdd 形式 / yyyyMMdd format
+);
+
+// groupTag でキャンセル / Cancel by groupTag
+$response = ZettaiReachSmsClient::cancelReservationAll(
+    groupTag: 'campaign-001',
 );
 ```
 
@@ -337,8 +349,11 @@ public function __construct(
 
 public function cancelAllReservations(): void
 {
+    // 指定日の groupTag が一致する予約をキャンセル / Cancel reservations on the specified date with matching groupTag
     $response = $this->smsClient->cancelReservationAll(
-        scheduleDate: '20251231',
+        startDate: '20251231',
+        endDate: '20251231',
+        groupTag: 'campaign-001',
     );
 }
 ```
@@ -347,9 +362,8 @@ public function cancelAllReservations(): void
 
 ```php
 [
-    'responseCode' => 0,        // 0: 成功, 1以上: エラー / 0: Success, 1 or more: Error
+    'responseCode' => 0,        // 0: 成功 / 0: Success
     'responseMessage' => 'Success.',
-    'count' => 5,               // キャンセルした予約送信の件数 / Number of cancelled scheduled messages
 ]
 ```
 
@@ -359,13 +373,23 @@ public function cancelAllReservations(): void
 
 Get the status of sent SMS.
 
+`clientTag`、`date` のいずれかが必須です（優先度は clientTag > date）。
+
+One of `clientTag` or `date` is required (priority: clientTag > date).
+
 #### 静的呼び出し / Static Method
 
 ```php
 use Kanagama\ZettaiReachSmsClient\V1\ZettaiReachSmsClient;
 
+// clientTag で取得 / Get by clientTag
 $response = ZettaiReachSmsClient::status(
     clientTag: 'unique-tag-001',
+);
+
+// SMS 送信日で取得 / Get by sending date
+$response = ZettaiReachSmsClient::status(
+    date: '20251225', // yyyyMMdd 形式 / yyyyMMdd format
 );
 ```
 
@@ -391,17 +415,28 @@ public function getStatus(): void
 
 ```php
 [
-    'responseCode' => 0,        // 0: 成功, 1以上: エラー / 0: Success, 1 or more: Error
+    'responseCode' => 0,        // 0: 成功 / 0: Success
     'responseMessage' => 'Success.',
-    'clientTag' => 'unique-tag-001',
-    'phoneNumber' => '+819012345678',
-    'smsMessage' => 'これはテストメッセージです。',
-    'sendStatus' => 2,          // 0: 送信待ち, 1: 送信中, 2: 送信完了, 3: 送信失敗, 9: キャンセル済み / 0: Waiting, 1: Sending, 2: Sent, 3: Failed, 9: Cancelled
-    'carrierStatus' => 0,       // キャリアから返却されるステータスコード / Status code returned from carrier
-    'sendTime' => '2025-12-31 15:00:00',
-    'receiveTime' => '2025-12-31 15:00:05',
+    'status' => [
+        [
+            'dateTime' => '20251225 150005123',  // キャリアよりステータスを取得した時間（yyyyMMdd HHmmSSsss）/ Time the status was received from the carrier
+            'phoneNumber' => '+819012345678',    // 送信先電話番号（国際電話番号形式）/ Destination phone number (international format)
+            'message' => 'これはテストメッセージです。', // 送信された SMS 本文 / Sent message
+            'smsCode' => 12345,                  // 送信元 SMS コード / Sender SMS code
+            'carrierId' => '101',                // キャリア ID（判別できない場合は null または '999'）/ Carrier ID (null or '999' if unknown)
+            'carrierName' => 'AU',               // キャリア名 / Carrier name
+            'statusId' => 2,                     // 0: Unknown（状態不明）, 1: Message is Sending（配信中）, 2: Message delivered（送達）, 3: Message delivery failed（配信失敗）
+            'clientTag' => 'unique-tag-001',     // 送信時に指定した clientTag（未指定の場合は空）/ clientTag specified when sending (empty if not specified)
+            'detailedStatusId' => '2',           // 詳細内部コード / Detailed status code
+            'separatedSuccessCount' => 1,        // 課金通数（statusId が 2, 3 の場合のみ有効）/ Billed count (valid only when statusId is 2 or 3)
+        ],
+    ],
 ]
 ```
+
+※ `statusId` が 0, 1 の場合、`carrierId`・`carrierName`・`detailedStatusId`・`separatedSuccessCount` の値は不定です。
+
+\* When `statusId` is 0 or 1, the values of `carrierId`, `carrierName`, `detailedStatusId` and `separatedSuccessCount` are undefined.
 
 ### ショート URL 登録 / Register Short URL
 
@@ -419,12 +454,16 @@ $response = ZettaiReachSmsClient::shortenUrl(
     longUrl: 'https://example.com/very/long/url/path/to/page',
 );
 
-// カスタムドメインで変換 / Convert with custom domain
+// カスタムドメイン・識別名を指定して変換 / Convert with custom domain and name
 $response = ZettaiReachSmsClient::shortenUrl(
     longUrl: 'https://example.com/very/long/url/path/to/page',
-    domain: 'custom.example.com',
+    domain: 'custom.example.com', // 独自ドメインオプションの契約者のみ指定可能 / Only for customers with the custom domain option
+    name: 'campaign-2025',        // ショート URL の識別名（256文字以内）/ Name of the short URL (up to 256 characters)
 );
 ```
+
+- `longUrl`: 2048文字以内 / Up to 2048 characters
+- `name`: 指定しない場合は `Shorturl-YYYYMMDDHHMMSSsss`（sss はミリ秒）が登録されます。/ If omitted, `Shorturl-YYYYMMDDHHMMSSsss` (sss is milliseconds) is registered.
 
 #### 動的呼び出し / Dynamic Method
 
@@ -455,9 +494,10 @@ public function createShortUrl(): void
 
 ```php
 [
-    'responseCode' => 0,        // 0: 成功, 1以上: エラー / 0: Success, 1 or more: Error
-    'responseMessage' => 'Success.',
-    'shortUrl' => 'https://short.url/abc123', // 生成されたショート URL / Generated short URL
+    'responseCode' => 0,        // 0: 成功 / 0: Success
+    'responseMessage' => 'Success',
+    'shortUrl' => 'https://ai9.jp/xxxxxx', // 生成されたショート URL / Generated short URL
+    'name' => 'campaign-2025',             // ショート URL の識別名 / Name of the short URL
 ]
 ```
 
@@ -495,19 +535,16 @@ public function getTemplates(): void
 
 ```php
 [
-    'responseCode' => 0,        // 0: 成功, 1以上: エラー / 0: Success, 1 or more: Error
+    'responseCode' => 0,        // 0: 成功 / 0: Success
     'responseMessage' => 'Success.',
-    'count' => 2,               // 登録済み定型文の件数 / Number of registered templates
-    'templates' => [            // 登録済み定型文の配列 / Array of registered templates
+    'count' => 1,               // 登録済みの定型文の件数 / Number of registered templates
+    'templates' => [
         [
-            'templateId' => '1',
-            'templateName' => 'お知らせテンプレート',
-            'message' => 'お知らせ: {content}',
-        ],
-        [
-            'templateId' => '2',
-            'templateName' => '確認コードテンプレート',
-            'message' => 'あなたの確認コードは {code} です。',
+            'title' => 'example template',           // 定型文のタイトル / Template title
+            'default_content' => 'example message',   // 全キャリア共通の定型文メッセージ / Template message common to all carriers
+            'parameters' => [                         // 定型文に埋め込まれているパラメータ / Parameters embedded in the template
+                ['parameter_name' => 'example parameter'],
+            ],
         ],
     ],
 ]
@@ -515,9 +552,9 @@ public function getTemplates(): void
 
 ### 電話番号クリーニング / Phone Number Cleaning
 
-電話番号の妥当性を検証し、キャリア情報を取得します。
+基準日以降に電話番号の名義人が変更されていないか（他人名義になっていないか）を判定します。
 
-Validate phone numbers and retrieve carrier information.
+Check whether the owner of the phone number has changed since the reference date.
 
 #### 静的呼び出し / Static Method
 
@@ -527,11 +564,13 @@ use Kanagama\ZettaiReachSmsClient\V1\ZettaiReachSmsClient;
 // 日本国内形式で指定 / Specify in Japanese domestic format
 $response = ZettaiReachSmsClient::numberCleaning(
     phoneNumber: '09012345678',
+    referenceDate: '20250401', // 判定の基準日（yyyyMMdd 形式、2年前〜当日）/ Reference date (yyyyMMdd format, from 2 years ago to today)
 );
 
 // 国際電話番号形式で指定 / Specify in international format
 $response = ZettaiReachSmsClient::numberCleaning(
     phoneNumber: '+819012345678',
+    referenceDate: '20250401',
 );
 ```
 
@@ -549,6 +588,7 @@ public function validatePhoneNumber(): void
 {
     $response = $this->smsClient->numberCleaning(
         phoneNumber: '09012345678',
+        referenceDate: '20250401',
     );
 }
 ```
@@ -557,19 +597,23 @@ public function validatePhoneNumber(): void
 
 ```php
 [
-    'responseCode' => 0,        // 0: 成功, 1以上: エラー / 0: Success, 1 or more: Error
+    'responseCode' => 0,        // 0: 成功 / 0: Success
     'responseMessage' => 'Success.',
-    'phoneNumber' => '+819012345678',  // クリーニング後の電話番号（国際電話番号形式）/ Cleaned phone number (international format)
-    'carrierId' => '101',       // 101: docomo, 103: au, 105: SoftBank, 106: 楽天モバイル / 101: docomo, 103: au, 105: SoftBank, 106: Rakuten Mobile
-    'status' => 'valid',        // valid: 有効, invalid: 無効, unknown: 判定不可 / valid: Valid, invalid: Invalid, unknown: Unknown
+    'phoneNumber' => '+819012345678', // リクエスト時に指定した電話番号（国際電話番号形式）/ Phone number specified in the request (international format)
+    'referenceDate' => '20250401',    // リクエスト時に指定した基準日 / Reference date specified in the request
+    'status' => 'N',                  // T: 他人名義と判定された, N: 本人, ERROR: 判定 DB になく判定不可 / T: Another owner, N: Same owner, ERROR: Cannot be determined
 ]
 ```
 
 ### 通数集計 / Count Statistics
 
-指定期間内の送信成功件数を集計します。
+指定した年月の通数（課金通数）をキャリア別に取得します。
 
-Aggregate the number of successful sends within the specified period.
+Get the number of messages (billed count) per carrier for the specified month.
+
+当月を指定した場合は前日までの通数となります。取得した日時によっては請求書と差異が発生する可能性があり、その場合は請求書が正となります。
+
+If the current month is specified, the count is up to the previous day. The count may differ from the invoice depending on when it is retrieved; in that case, the invoice is correct.
 
 #### 静的呼び出し / Static Method
 
@@ -577,10 +621,17 @@ Aggregate the number of successful sends within the specified period.
 use Kanagama\ZettaiReachSmsClient\V1\ZettaiReachSmsClient;
 
 $response = ZettaiReachSmsClient::separatedSuccessCount(
-    startDate: '20251201',  // yyyyMMdd 形式 / yyyyMMdd format
-    endDate: '20251231',    // yyyyMMdd 形式 / yyyyMMdd format
+    month: '202512', // yyyyMM 形式 / yyyyMM format
+);
+
+// 全クライアントの通数を取得（代理店参照者のみ）/ Get counts for all clients (agency viewers only)
+$response = ZettaiReachSmsClient::separatedSuccessCount(
+    month: '202512',
+    clientId: 'all',
 );
 ```
+
+- `clientId`: 契約クライアント ID または `all`（代理店参照者のみ）を指定できます。省略した場合は設定ファイルの `client_id` を使用します。`all` を指定する場合は `client_id` の設定は不要です。/ A contract client ID or `all` (agency viewers only). If omitted, `client_id` in the configuration file is used. `client_id` does not need to be configured when `all` is specified.
 
 #### 動的呼び出し / Dynamic Method
 
@@ -595,8 +646,7 @@ public function __construct(
 public function getSuccessCount(): void
 {
     $response = $this->smsClient->separatedSuccessCount(
-        startDate: '20251201',
-        endDate: '20251231',
+        month: '202512',
     );
 }
 ```
@@ -605,33 +655,23 @@ public function getSuccessCount(): void
 
 ```php
 [
-    'responseCode' => 0,        // 0: 成功, 1以上: エラー / 0: Success, 1 or more: Error
+    'responseCode' => 0,        // 0: 成功 / 0: Success
     'responseMessage' => 'Success.',
-    'totalCount' => 1500,       // 指定期間内の総送信成功件数 / Total number of successful sends within the specified period
-    'separatedCount' => [       // キャリア別の送信成功件数の配列 / Array of successful sends by carrier
+    'separatedSuccessCount' => [
         [
-            'carrierId' => '101',   // docomo
-            'carrierName' => 'NTT docomo',
-            'count' => 500,
-        ],
-        [
-            'carrierId' => '103',   // au
-            'carrierName' => 'au',
-            'count' => 450,
-        ],
-        [
-            'carrierId' => '105',   // SoftBank
-            'carrierName' => 'SoftBank',
-            'count' => 450,
-        ],
-        [
-            'carrierId' => '106',   // 楽天モバイル / Rakuten Mobile
-            'carrierName' => 'Rakuten Mobile',
-            'count' => 100,
+            '101' => 500,        // au の通数 / Count for au
+            '103' => 450,        // ドコモの通数 / Count for docomo
+            '105' => 450,        // ソフトバンクの通数 / Count for SoftBank
+            '106' => 100,        // 楽天モバイルの通数 / Count for Rakuten Mobile
+            'clientId' => 12345, // クライアント ID / Client ID
         ],
     ],
 ]
 ```
+
+※ 0 通のキャリアは表示されません。
+
+\* Carriers with a count of 0 are not included.
 
 ## ライセンス / License
 

@@ -21,54 +21,51 @@ final class ApiSeparatedSuccessCountDomainTest extends TestCase
     #[Group('execute')]
     public function 処理を正しく実行できる(): void
     {
-        $psrResponse = new Psr7Response(
-            200,
-            ['Content-Type' => 'application/json'],
-            json_encode([
-                'responseCode'    => 0,
-                'responseMessage' => 'Success.',
-                'totalCount'      => 100,
-                'separatedCount'  => [
-                    [
-                        'carrierId' => '101',
-                        'count'     => 30
-                    ],
-                    [
-                        'carrierId' => '103',
-                        'count'     => 25
-                    ],
-                    [
-                        'carrierId' => '105',
-                        'count'     => 25
-                    ],
-                    [
-                        'carrierId' => '106',
-                        'count'     => 20
-                    ]
-                ]
-            ]),
+        // キャリア ID ごとの通数（0 通のキャリアは表示されない）
+        $responseBody = [
+            'responseCode'          => 0,
+            'responseMessage'       => 'Success.',
+            'separatedSuccessCount' => [
+                [
+                    '101'      => 30,
+                    '103'      => 25,
+                    '105'      => 25,
+                    'clientId' => 98765,
+                ],
+            ],
+        ];
+        $response = new Response(
+            new Psr7Response(
+                200,
+                ['Content-Type' => 'application/json'],
+                json_encode($responseBody),
+            ),
         );
-        $response = new Response($psrResponse);
+
+        $params = [
+            'token'    => 'abcdefghijklmnopqrstuvwxyz012345',
+            'clientId' => '98765',
+            'month'    => '202512',
+        ];
 
         $zettaiReachHttpMock = $this->createMock(ZettaiReachHttpInterface::class);
         $zettaiReachHttpMock->expects($this->once())
             ->method('get')
+            ->with('https://sms-api.aossms.com/p5/api/separatedsuccesscount.json', $params)
             ->willReturn($response);
+        $zettaiReachHttpMock->expects($this->never())
+            ->method('postForm');
         $this->instance(ZettaiReachHttpInterface::class, $zettaiReachHttpMock);
 
         $separatedSuccessCountRequestMock = $this->createMock(SeparatedSuccessCountRequestInterface::class);
         $separatedSuccessCountRequestMock->expects($this->once())
             ->method('toArray')
-            ->willReturn([
-                'token'     => 'abcdefghijklmnopqrstuvwxyz012345',
-                'smsCode'   => '123456',
-                'clientId'  => '98765',
-                'startDate' => '20251201',
-                'endDate'   => '20251231',
-            ]);
+            ->willReturn($params);
 
         /** @var ApiSeparatedSuccessCountDomain */
         $apiSeparatedSuccessCountDomain = app()->make(ApiSeparatedSuccessCountDomainInterface::class);
-        $response = $apiSeparatedSuccessCountDomain->execute($separatedSuccessCountRequestMock);
+        $result = $apiSeparatedSuccessCountDomain->execute($separatedSuccessCountRequestMock);
+
+        $this->assertSame($responseBody, $result);
     }
 }

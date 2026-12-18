@@ -21,6 +21,8 @@ final class FakeCancelReservationAllDomain implements CancelReservationAllDomain
     }
 
     /**
+     * API 仕様のレスポンス形式で結果を返却する
+     *
      * @param  CancelReservationAllRequest  $request
      * @return array
      */
@@ -32,7 +34,7 @@ final class FakeCancelReservationAllDomain implements CancelReservationAllDomain
                 [],
                 json_encode([
                     'responseCode'    => 0,
-                    'responseMessage' => 'Success',
+                    'responseMessage' => 'Success.',
                 ]),
             ),
         );

@@ -25,7 +25,7 @@ final class ZettaiReachHttp implements ZettaiReachHttpInterface
         $this->http = $httpFactory
             ->createPendingRequest()
             ->asForm()
-            ->timeout(config('zettai-reach-sms-client.timeout', 10));
+            ->timeout((int) config('zettai-reach-sms.timeout_seconds', 10));
     }
 
     /**

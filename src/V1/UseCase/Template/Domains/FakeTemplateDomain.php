@@ -21,6 +21,8 @@ final class FakeTemplateDomain implements TemplateDomainInterface, FakeTemplateD
     }
 
     /**
+     * API 仕様のレスポンス形式で、定型文が 0 件の結果を返却する
+     *
      * @param  TemplateRequest  $request
      * @return array
      */
@@ -32,7 +34,9 @@ final class FakeTemplateDomain implements TemplateDomainInterface, FakeTemplateD
                 [],
                 json_encode([
                     'responseCode'    => 0,
-                    'responseMessage' => 'Success',
+                    'responseMessage' => 'Success.',
+                    'count'           => 0,
+                    'templates'       => [],
                 ]),
             ),
         );

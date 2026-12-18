@@ -21,6 +21,8 @@ final class FakeCheckReservationDomain implements CheckReservationDomainInterfac
     }
 
     /**
+     * API 仕様のレスポンス形式で、予約が 0 件の結果を返却する
+     *
      * @param  CheckReservationRequest  $request
      * @return array
      */
@@ -32,7 +34,9 @@ final class FakeCheckReservationDomain implements CheckReservationDomainInterfac
                 [],
                 json_encode([
                     'responseCode'    => 0,
-                    'responseMessage' => 'Success',
+                    'responseMessage' => 'Success.',
+                    'count'           => 0,
+                    'status'          => [],
                 ]),
             ),
         );

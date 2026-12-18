@@ -4,11 +4,10 @@ declare(strict_types=1);
 namespace Kanagama\ZettaiReachSmsClient\V1\UseCase\Template\Request;
 
 use Kanagama\ZettaiReachSmsClient\Parameters\ClientId;
-use Kanagama\ZettaiReachSmsClient\Parameters\SmsCode;
 use Kanagama\ZettaiReachSmsClient\Parameters\Token;
 
 /**
- * CommonMT 登録済み定型文取得
+ * 登録済み定型文取得
  */
 final class TemplateRequest implements TemplateRequestInterface
 {
@@ -16,11 +15,6 @@ final class TemplateRequest implements TemplateRequestInterface
      * @var Token
      */
     private readonly Token $token;
-
-    /**
-     * @var SmsCode
-     */
-    private readonly SmsCode $smsCode;
 
     /**
      * @var ClientId
@@ -31,7 +25,6 @@ final class TemplateRequest implements TemplateRequestInterface
     {
         $this->token = Token::create();
         $this->clientId = ClientId::create();
-        $this->smsCode = SmsCode::create();
     }
 
     /**
@@ -41,7 +34,6 @@ final class TemplateRequest implements TemplateRequestInterface
     {
         return [
             'token'    => $this->token->value(),
-            'smsCode'  => $this->smsCode->value(),
             'clientId' => $this->clientId->value(),
         ];
     }

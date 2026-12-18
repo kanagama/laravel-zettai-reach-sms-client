@@ -5,10 +5,11 @@ namespace Kanagama\ZettaiReachSmsClient\V1\UseCase\NumberCleaning\Request;
 
 use Kanagama\ZettaiReachSmsClient\Parameters\ClientId;
 use Kanagama\ZettaiReachSmsClient\Parameters\PhoneNumber;
+use Kanagama\ZettaiReachSmsClient\Parameters\ReferenceDate;
 use Kanagama\ZettaiReachSmsClient\Parameters\Token;
 
 /**
- * CommonMT 電話番号クリーニング
+ * 電話番号クリーニング
  */
 final class NumberCleaningRequest implements NumberCleaningRequestInterface
 {
@@ -28,15 +29,23 @@ final class NumberCleaningRequest implements NumberCleaningRequestInterface
     private readonly PhoneNumber $phoneNumber;
 
     /**
+     * @var ReferenceDate
+     */
+    private readonly ReferenceDate $referenceDate;
+
+    /**
      * @param string $phoneNumber
+     * @param string $referenceDate
      */
     public function __construct(
         string $phoneNumber,
+        string $referenceDate,
     ) {
         $this->token = Token::create();
         $this->clientId = ClientId::create();
 
         $this->phoneNumber = PhoneNumber::create($phoneNumber);
+        $this->referenceDate = ReferenceDate::create($referenceDate);
     }
 
     /**
@@ -46,9 +55,10 @@ final class NumberCleaningRequest implements NumberCleaningRequestInterface
     public function toAll(): array
     {
         return [
-            'token'       => $this->token->value(),
-            'clientId'    => $this->clientId->value(),
-            'phoneNumber' => $this->phoneNumber->value(),
+            'token'         => $this->token->value(),
+            'clientId'      => $this->clientId->value(),
+            'phoneNumber'   => $this->phoneNumber->value(),
+            'referenceDate' => $this->referenceDate->value(),
         ];
     }
 

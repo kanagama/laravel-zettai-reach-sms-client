@@ -21,35 +21,45 @@ final class ApiCancelReservationAllDomainTest extends TestCase
     #[Group('execute')]
     public function 処理を正しく実行できる(): void
     {
-        $psrResponse = new Psr7Response(
-            200,
-            ['Content-Type' => 'application/json'],
-            json_encode([
-                'responseCode'    => 0,
-                'responseMessage' => 'Success.',
-                'count'           => 5,
-            ]),
+        $responseBody = [
+            'responseCode'    => 0,
+            'responseMessage' => 'Success.',
+        ];
+        $response = new Response(
+            new Psr7Response(
+                200,
+                ['Content-Type' => 'application/json'],
+                json_encode($responseBody),
+            ),
         );
-        $response = new Response($psrResponse);
 
+        $params = [
+            'token'     => 'abcdefghijklmnopqrstuvwxyz012345',
+            'clientId'  => '98765',
+            'startDate' => '20251201',
+            'endDate'   => '20251231',
+            'groupTag'  => 'group1',
+        ];
+
+        // 仕様どおり GET で送信される
         $zettaiReachHttpMock = $this->createMock(ZettaiReachHttpInterface::class);
         $zettaiReachHttpMock->expects($this->once())
-            ->method('postForm')
+            ->method('get')
+            ->with('https://sms-api.aossms.com/p5/api/cancelreservationall.json', $params)
             ->willReturn($response);
+        $zettaiReachHttpMock->expects($this->never())
+            ->method('postForm');
         $this->instance(ZettaiReachHttpInterface::class, $zettaiReachHttpMock);
 
         $cancelReservationAllRequestMock = $this->createMock(CancelReservationAllRequestInterface::class);
         $cancelReservationAllRequestMock->expects($this->once())
             ->method('toArray')
-            ->willReturn([
-                'token'        => 'abcdefghijklmnopqrstuvwxyz012345',
-                'smsCode'      => '123456',
-                'clientId'     => '98765',
-                'scheduleDate' => '20251231',
-            ]);
+            ->willReturn($params);
 
         /** @var ApiCancelReservationAllDomain */
         $apiCancelReservationAllDomain = app()->make(ApiCancelReservationAllDomainInterface::class);
-        $response = $apiCancelReservationAllDomain->execute($cancelReservationAllRequestMock);
+        $result = $apiCancelReservationAllDomain->execute($cancelReservationAllRequestMock);
+
+        $this->assertSame($responseBody, $result);
     }
 }

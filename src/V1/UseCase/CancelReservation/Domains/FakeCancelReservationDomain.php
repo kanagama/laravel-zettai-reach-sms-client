@@ -21,18 +21,23 @@ final class FakeCancelReservationDomain implements CancelReservationDomainInterf
     }
 
     /**
+     * API 仕様のレスポンス形式で、リクエスト内容を返却する
+     *
      * @param  CancelReservationRequest  $request
      * @return array
      */
     public function execute(CancelReservationRequestInterface $request): array
     {
+        $params = $request->toArray();
+
         $response = new Response(
             new PsrResponse(
                 200,
                 [],
                 json_encode([
                     'responseCode'    => 0,
-                    'responseMessage' => 'Success',
+                    'responseMessage' => 'Success.',
+                    'clientTag'       => $params['clientTag'],
                 ]),
             ),
         );

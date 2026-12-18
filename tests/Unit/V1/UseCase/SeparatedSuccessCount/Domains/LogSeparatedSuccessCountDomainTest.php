@@ -3,10 +3,7 @@ declare(strict_types=1);
 
 namespace Kanagama\ZettaiReachSmsClient\Tests\Unit\UseCase\SeparatedSuccessCount\Domains;
 
-use GuzzleHttp\Psr7\Response as Psr7Response;
-use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Log;
-use Kanagama\ZettaiReachSmsClient\Http\ZettaiReachHttpInterface;
 use Kanagama\ZettaiReachSmsClient\V1\UseCase\SeparatedSuccessCount\Domains\LogSeparatedSuccessCountDomain;
 use Kanagama\ZettaiReachSmsClient\V1\UseCase\SeparatedSuccessCount\Domains\LogSeparatedSuccessCountDomainInterface;
 use Kanagama\ZettaiReachSmsClient\Tests\TestCase;
@@ -35,8 +32,9 @@ final class LogSeparatedSuccessCountDomainTest extends TestCase
             ->with('zettaiReachSms separatedSuccessCount() Skipped.');
 
         $this->assertSame([
-            'responseCode'    => 0,
-            'responseMessage' => 'Success',
+            'responseCode'          => 0,
+            'responseMessage'       => 'Success.',
+            'separatedSuccessCount' => [],
         ], $response);
     }
 }

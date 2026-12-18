@@ -38,7 +38,6 @@ final class TemplateRequestTest extends TestCase
 
         $this->assertSame([
             'token'    => 'abcdefghijklmnopqrstuvwxyz012345',
-            'smsCode'  => '123456',
             'clientId' => '98765',
         ], $templateRequest->toAll());
     }
@@ -53,7 +52,6 @@ final class TemplateRequestTest extends TestCase
 
         $this->assertSame([
             'token'    => 'abcdefghijklmnopqrstuvwxyz012345',
-            'smsCode'  => '123456',
             'clientId' => '98765',
         ], $templateRequest->toArray());
     }
